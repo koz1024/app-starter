@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+.swc/
+*.tsbuildinfo
+
+# Environment — .env.example is tracked on purpose
+.env
+.env.*
+!.env.example
+*.local
+
+# Logs
+*.log
+npm-debug.log*
+logs/
+
+# Test output
+coverage/
+
+# Editors
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# drizzle/ is intentionally NOT ignored. The starter ships with no migrations;
+# once your app generates them, commit the SQL and meta/*_snapshot.json —
+# they are what drizzle-kit diffs the next migration against.

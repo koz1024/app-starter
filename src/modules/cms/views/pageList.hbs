@@ -1,0 +1,76 @@
+<div class="page-header">
+  <h1>Pages</h1>
+  {{#if user}}
+  <a class="btn btn--primary" href="/pages/new" hx-get="/pages/new" hx-target="#main" hx-push-url="true">+ New page</a>
+  {{/if}}
+</div>
+
+<form class="page-search" hx-get="/pages/search" hx-target="#main" hx-push-url="true">
+  <input
+    type="search"
+    name="q"
+    placeholder="Search by title… (3+ characters)"
+    value="{{query}}"
+    hx-get="/pages/search"
+    hx-trigger="keyup[target.value.length >= 3] changed delay:300ms, search"
+    hx-target="#main"
+    hx-push-url="true"
+  >
+  <button type="submit" class="btn btn--ghost btn--sm">Search</button>
+  {{#if query}}
+  <a class="btn btn--ghost btn--sm" href="/pages" hx-get="/pages" hx-target="#main" hx-push-url="true">Clear</a>
+  {{/if}}
+</form>
+
+{{#if pages.length}}
+<div class="card-list">
+  {{#each pages}}
+  <div class="card" id="page-{{id}}">
+    <div class="card__title">
+      <a href="/pages/{{slug}}" hx-get="/pages/{{slug}}" hx-target="#main" hx-push-url="true">{{title}}</a>
+    </div>
+    <div class="card__meta">
+      {{#if published}}
+        <span class="badge badge--green">Published</span>
+      {{else}}
+        <span class="badge badge--gray">Draft</span>
+      {{/if}}
+      &nbsp; Updated {{updatedAt}}
+    </div>
+    {{#if canEdit}}
+    <div class="card__actions">
+      <a class="btn btn--ghost btn--sm" href="/pages/{{id}}/edit" hx-get="/pages/{{id}}/edit" hx-target="#main" hx-push-url="true">Edit</a>
+      <button
+        class="btn btn--danger btn--sm"
+        hx-delete="/pages/{{id}}"
+        hx-confirm="Delete this page?"
+        hx-target="#page-{{id}}"
+        hx-swap="outerHTML"
+        hx-push-url="false"
+      >Delete</button>
+    </div>
+    {{/if}}
+  </div>
+  {{/each}}
+</div>
+
+{{#if pagination}}
+<div class="pagination">
+  {{#if pagination.hasPrev}}
+  <a class="btn btn--ghost btn--sm" href="/pages?page={{pagination.prevPage}}" hx-get="/pages?page={{pagination.prevPage}}" hx-target="#main" hx-push-url="true">&larr; Prev</a>
+  {{/if}}
+  <span class="pagination__info">Page {{pagination.page}} of {{pagination.totalPages}}</span>
+  {{#if pagination.hasNext}}
+  <a class="btn btn--ghost btn--sm" href="/pages?page={{pagination.nextPage}}" hx-get="/pages?page={{pagination.nextPage}}" hx-target="#main" hx-push-url="true">Next &rarr;</a>
+  {{/if}}
+</div>
+{{/if}}
+{{else}}
+<p style="color:#94a3b8">
+  {{#if query}}
+  No pages match “{{query}}”.
+  {{else}}
+  No pages yet.{{#if user}} <a href="/pages/new" hx-get="/pages/new" hx-target="#main" hx-push-url="true">Create the first one.</a>{{/if}}
+  {{/if}}
+</p>
+{{/if}}

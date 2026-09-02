@@ -1,0 +1,191 @@
+import { describe, it, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { NotFoundException, ForbiddenException } from '@nestjs/common';
+import { __Model__Service } from '../../application/services/__Model__Service';
+import { __Model__ } from '../../domain/models/__Model__';
+import type { __Model__Store } from '../../infrastructure/stores/__Model__Store';
+import type { JwtUser } from '../../../../shared/auth/JwtUser';
+
+function make__Model__(overrides: Partial<{
+  id: number;
+  name: string;
+  ownerId: number;
+  createdAt: Date;
+  updatedAt: Date;
+}> = {}): __Model__ {
+  return new __Model__({
+    id: 1,
+    name: 'My __Title__',
+    ownerId: 42,
+    createdAt: new Date('2024-01-01T00:00:00Z'),
+    updatedAt: new Date('2024-01-01T00:00:00Z'),
+    ...overrides,
+  });
+}
+
+const owner: JwtUser = { sub: 42, email: 'owner@example.com', role: 'user' };
+const otherUser: JwtUser = { sub: 99, email: 'other@example.com', role: 'user' };
+const admin: JwtUser = { sub: 1, email: 'admin@example.com', role: 'admin' };
+
+/** Minimal in-memory fake so __Model__Service's business rules can be tested without a database. */
+class Fake__Model__Store {
+  __models__: __Model__[] = [];
+
+  async findAll(): Promise<__Model__[]> {
+    return this.__models__;
+  }
+
+  async findById(id: number): Promise<__Model__ | null> {
+    return this.__models__.find((m) => m.id === id) ?? null;
+  }
+
+  async findPaginated(offset: number, limit: number): Promise<{ rows: __Model__[]; total: number }> {
+    return { rows: this.__models__.slice(offset, offset + limit), total: this.__models__.length };
+  }
+
+  async searchByName(query: string): Promise<__Model__[]> {
+    return this.__models__.filter((m) => m.name.includes(query));
+  }
+
+  async create(data: { name: string; ownerId: number }): Promise<__Model__> {
+    const created = make__Model__({ id: this.__models__.length + 1, ...data });
+    this.__models__.push(created);
+    return created;
+  }
+
+  async update(id: number, data: Partial<{ name: string }>): Promise<__Model__ | null> {
+    const existing = await this.findById(id);
+    if (!existing) return null;
+    const updated = make__Model__({
+      id: existing.id,
+      name: data.name ?? existing.name,
+      ownerId: existing.ownerId,
+      createdAt: existing.createdAt,
+    });
+    this.__models__ = this.__models__.map((m) => (m.id === id ? updated : m));
+    return updated;
+  }
+
+  async softDelete(id: number): Promise<void> {
+    this.__models__ = this.__models__.filter((m) => m.id !== id);
+  }
+}
+
+describe('__Model__Service', () => {
+  let store: Fake__Model__Store;
+  let service: __Model__Service;
+
+  beforeEach(() => {
+    store = new Fake__Model__Store();
+    service = new __Model__Service(store as unknown as __Model__Store);
+  });
+
+  describe('create', () => {
+    it('creates a __model__ owned by the given user', async () => {
+      const __model__ = await service.create({ name: 'Hello World', ownerId: owner.sub });
+      assert.equal(__model__.name, 'Hello World');
+      assert.equal(__model__.ownerId, owner.sub);
+    });
+  });
+
+  describe('findById', () => {
+    it('throws NotFoundException when no __model__ matches', async () => {
+      await assert.rejects(() => service.findById(999), NotFoundException);
+    });
+
+    it('returns the __model__ when found', async () => {
+      store.__models__.push(make__Model__({ id: 5 }));
+      assert.equal((await service.findById(5)).id, 5);
+    });
+  });
+
+  describe('findEditable', () => {
+    beforeEach(() => {
+      store.__models__.push(make__Model__({ id: 5, ownerId: owner.sub }));
+    });
+
+    it('allows the owner', async () => {
+      const __model__ = await service.findEditable(5, owner);
+      assert.equal(__model__.id, 5);
+    });
+
+    it('allows an admin', async () => {
+      const __model__ = await service.findEditable(5, admin);
+      assert.equal(__model__.id, 5);
+    });
+
+    it('throws ForbiddenException for any other user', async () => {
+      await assert.rejects(() => service.findEditable(5, otherUser), ForbiddenException);
+    });
+  });
+
+  describe('update', () => {
+    beforeEach(() => {
+      store.__models__.push(make__Model__({ id: 5, ownerId: owner.sub, name: 'Old Name' }));
+    });
+
+    it('updates the __model__ for the owner', async () => {
+      const updated = await service.update(5, { name: 'New Name' }, owner);
+      assert.equal(updated.name, 'New Name');
+    });
+
+    it('throws ForbiddenException for a non-owner, non-admin user', async () => {
+      await assert.rejects(() => service.update(5, { name: 'New Name' }, otherUser), ForbiddenException);
+    });
+  });
+
+  describe('delete', () => {
+    beforeEach(() => {
+      store.__models__.push(make__Model__({ id: 5, ownerId: owner.sub }));
+    });
+
+    it('removes the __model__ for the owner', async () => {
+      await service.delete(5, owner);
+      assert.equal(await store.findById(5), null);
+    });
+
+    it('throws ForbiddenException for a non-owner, non-admin user', async () => {
+      await assert.rejects(() => service.delete(5, otherUser), ForbiddenException);
+    });
+  });
+
+  describe('search', () => {
+    beforeEach(() => {
+      store.__models__.push(make__Model__({ id: 1, name: 'Matching Name' }));
+      store.__models__.push(make__Model__({ id: 2, name: 'Other' }));
+    });
+
+    it('returns __models__ whose name matches the query', async () => {
+      const results = await service.search('Matching');
+      assert.equal(results.length, 1);
+      assert.equal(results[0].id, 1);
+    });
+
+    it('returns an empty array for a blank query', async () => {
+      const results = await service.search('   ');
+      assert.deepEqual(results, []);
+    });
+  });
+
+  describe('listPaginated', () => {
+    beforeEach(() => {
+      for (let i = 1; i <= 25; i++) {
+        store.__models__.push(make__Model__({ id: i }));
+      }
+    });
+
+    it('returns the requested page with correct pagination metadata', async () => {
+      const result = await service.listPaginated(2);
+      assert.equal(result.page, 2);
+      assert.equal(result.pageSize, 10);
+      assert.equal(result.total, 25);
+      assert.equal(result.totalPages, 3);
+      assert.equal(result.items.length, 10);
+    });
+
+    it('clamps a page number below 1 to page 1', async () => {
+      const result = await service.listPaginated(0);
+      assert.equal(result.page, 1);
+    });
+  });
+});

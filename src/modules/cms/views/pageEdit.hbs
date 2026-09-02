@@ -1,0 +1,40 @@
+<div class="page-header">
+  <h1>Edit Page</h1>
+</div>
+
+<form class="form" hx-put="/pages/{{page.id}}" hx-swap="none">
+  <p class="form-error" data-error-for="form"></p>
+
+  <div class="form-group">
+    <label for="title">Title</label>
+    <input id="title" type="text" name="title" value="{{page.title}}" required maxlength="255" />
+    <p class="form-error" data-error-for="title"></p>
+  </div>
+
+  <div class="form-group">
+    <label for="content">Content</label>
+    <textarea id="content" name="content" required>{{page.content}}</textarea>
+    <p class="form-error" data-error-for="content"></p>
+  </div>
+
+  <div class="form-group">
+    <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer">
+      <!-- Unchecked checkboxes submit nothing at all, so this hidden
+           fallback ensures "published" is always sent; express.urlencoded
+           parses the duplicate name as an array, and the controller takes
+           the last value (the checkbox's, when checked). -->
+      <input type="hidden" name="published" value="false" />
+      <input type="checkbox" name="published" value="true" {{#if page.published}}checked{{/if}} />
+      Published
+    </label>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn--primary">Save changes</button>
+    <!-- The enclosing form sets hx-swap="none" so its own submit doesn't
+         touch the DOM; hx-swap is inherited by descendants, so this link
+         must override it back to a real swap or the navigation silently
+         no-ops (URL pushes, but #main never updates). -->
+    <a class="btn btn--ghost" href="/pages/{{page.slug}}" hx-get="/pages/{{page.slug}}" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">Cancel</a>
+  </div>
+</form>

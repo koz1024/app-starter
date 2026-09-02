@@ -1,0 +1,32 @@
+<div class="detail-header">
+  <h1>{{page.title}}</h1>
+  <p class="detail-meta">
+    {{#if page.published}}
+      <span class="badge badge--green">Published</span>
+    {{else}}
+      <span class="badge badge--gray">Draft</span>
+    {{/if}}
+    &nbsp; Last updated {{page.updatedAt}}
+  </p>
+</div>
+
+{{#if canEdit}}
+<div class="card__actions" style="margin-bottom:1.5rem">
+  <a class="btn btn--ghost btn--sm" href="/pages/{{page.id}}/edit" hx-get="/pages/{{page.id}}/edit" hx-target="#main" hx-push-url="true">Edit</a>
+  <button
+    class="btn btn--danger btn--sm"
+    hx-delete="/pages/{{page.id}}"
+    hx-confirm="Delete this page?"
+    hx-on::after-request="window.location='/pages'"
+  >Delete</button>
+</div>
+{{/if}}
+
+<article class="detail-content">
+    {{{page.content}}}
+</article>
+
+<!-- Any hand-written hx-get used for full navigation (as opposed to an
+     in-place action like the delete button above) must set hx-push-url,
+     otherwise HTMX swaps the content but leaves the address bar stale. -->
+<p style="margin-top:2rem"><a href="/pages" hx-get="/pages" hx-target="#main" hx-push-url="true">&larr; Back to pages</a></p>
