@@ -17,8 +17,12 @@ A NestJS application template with clean-architecture modules, Drizzle ORM on My
 src/
   shared/
     auth/         # RolesGuard, @Roles, @CurrentUser, JwtUser type
-    persistence/  # Drizzle pool + PersistenceModule (global)
-    ui/           # RenderX interceptor, layout, shared components, /_partials
+    persistence/  # Drizzle pool + PersistenceModule (global), SQL helpers
+    events/       # in-process EventBus (global)
+    errors/       # asBadRequest, requireText
+    forms/        # form-parsing helpers for web controllers
+    tests/support # helpers for the Playwright e2e specs
+    ui/           # RenderX interceptor, error filter, layouts, shared components, /_partials
   modules/
     <name>/
       domain/           # Pure TS models + value objects (no framework deps)
@@ -33,10 +37,13 @@ scripts/
   seed.ts           # creates the admin user from ADMIN_EMAIL / ADMIN_PASSWORD
   scaffold.ts       # `npm run scaffold -- module <name>` — generates a new module (see below)
   templates/module/ # placeholder templates scaffold.ts renders
+  checkBoundaries.ts, verify.ts, test.ts, e2e.ts, usage.ts  # see the scripts table
 drizzle/            # generated SQL migrations + snapshots
+.claude/            # the agents and the groom-feature / implement-feature skills (see AGENTS.md)
+docs/system/        # the kit's docs; docs/app/ is the app's
 ```
 
-Two modules exist today: `auth` (users, JWT login/register) and `cms` (a `Page` entity — publicly readable, admin-only writes). `cms` is the worked example the `scaffold module` templates are modelled on.
+Two modules exist today: `auth` (users, JWT login/register) and `cms` (a `Page` entity, publicly readable, changed by its author or an admin). `cms` is the worked example: [docs/app/features/000-cms.md](../app/features/000-cms.md) describes it as a feature, and its e2e spec is the model for new ones. Generated modules differ from it in one way: they are owner-scoped (logged-in only, each user sees their own rows).
 
 ## Prerequisites
 
@@ -111,6 +118,11 @@ Two modules exist today: `auth` (users, JWT login/register) and `cms` (a `Page` 
 | `npm run scaffold -- module <name>` | Generate a new module at `src/modules/<name>` and register it in `AppModule.ts` |
 | `npm run scaffold -- generate <module>` | Regenerate the Drizzle schema, controller Zod schemas, service DTOs and test fixtures for every annotated model in a module |
 | `npm run db:seed` | Create the admin user from `.env` if it doesn't already exist |
+| `npm run check:boundaries` | Fail on an import that crosses a module boundary other than through `public.ts` |
+| `npm test` / `npm run -s test:changed` / `npm run -s test:scoped -- <module>` | Unit tests: all, the modules with uncommitted changes, or the named ones |
+| `npm run verify:up` / `verify:down` / `verify:status` | Throwaway MySQL container and compiled app for end-to-end checks (ports 3307 / 3999, `VERIFY_DB_PORT` / `VERIFY_APP_PORT`) |
+| `npm run -s e2e [-- <module>… \| --feature NNN]` | Playwright specs against the verification environment |
+| `npm run usage` | Token usage per run of the latest Claude Code session in this repo |
 
 ## Auth model
 

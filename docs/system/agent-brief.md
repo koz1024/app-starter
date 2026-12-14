@@ -1,0 +1,65 @@
+# Agent brief
+
+What the `architect`, `developer` and `tester` agents need from the starter kit's docs, in one place, so that no run reads all of `docs/system/*`. It condenses [WORKFLOW.md](WORKFLOW.md), [GENERATOR.md](GENERATOR.md), [ARCHITECTURE.md](ARCHITECTURE.md), [WEB.md](WEB.md) and [CONVENTIONS.md](CONVENTIONS.md). Those stay the authority: open **one section** of one when this brief points you there or doesn't settle a question. When one of them changes in a way an agent must know, update this file in the same commit.
+
+**This app's additions** (its module map, events, roles and traps) go in `docs/app/agent-brief.md`, in the same shape as this file. Read it after this one when it exists; where the two disagree, the app's brief wins.
+
+## Reading rules (every role)
+
+Every file you print stays in your context and is paid for again on every later turn, so read narrowly:
+
+- Never `cat` a whole doc, and never `cat a.ts b.ts c.ts …` to "get a feel". Find with `grep -n` (or `Grep`), then read the range you need: `sed -n 40,90p file` or `Read` with `offset`/`limit`.
+- Start from what is already written down: the feature doc's **Code map** (files, line anchors, signatures, verified when it was groomed), and for the tester the developer's **Tester handoff**. Open a file only for something they don't say, or when a check fails.
+- Don't re-read a file you already have in context. Re-read only the lines that changed.
+- Keep command output short: `| tail -n 20`, `| head`, `cut -c1-200`. The repo's scripts already print one line on success.
+- Edit with `Edit`/`Write`. Don't print a file back after writing it.
+
+## Rules every role relies on
+
+**Layers** (`infrastructure` → `application` → `domain`, never the other way): `domain/` is pure TS models and value objects, holding the business rules; `application/services/` orchestrates, enforces ownership; `infrastructure/controllers/` is thin (validate, delegate, respond), one `<Model>ApiController` and one `<Model>WebController` per model; `infrastructure/stores/` is the only code that talks to the database; `views/*.hbs` serve both render paths. Cross-cutting code lives in `src/shared/`.
+
+**Modules** talk only through `<module>/public.ts` (queries, read DTOs `*View`, narrow commands, ports, event types) and `EventBus` events, never another module's `domain/`, services or stores. A `*Module.ts` may import another root `*Module` for Nest wiring. `npm run check:boundaries` enforces it. Who may import whom, and the event list: `docs/app/architecture.md`. A reverse-direction need goes through a port the lower module owns and the higher one registers in `onModuleInit` (the kit's example: `WebErrorRealms`). Event handlers must stay fast; slow work (LLM, PDF, email, HTTP) is enqueued.
+
+**Two validation layers.** Structural: generated Zod schemas, `safeParse` per handler, never hand-written, no global pipe or DTO classes. Business rules: the domain model or the service.
+
+**Generator ownership.** `scaffold generate <module>` re-splices **every** model of the module: it rewrites `infrastructure/schemas/<table>.ts` and `tests/fixtures/<Model>.generated.ts` in full, and replaces `Create/Update<Model>Schema` (controllers), `Create/Update<Model>Dto` (service), `<Model>Store.toModel` and `searchBy<Field>` by name. Never add anything inside those blocks; extend outside (`interface CreateXInput extends CreateXDto`). Supported field types: `string`, `number`, `boolean`, `Date`, or a value object over one; a fixed set is `string` + `@pattern`, JSON is a `@text` value object. Nullable: `| null` identically on field and constructor param. No join tables: a many-to-many link is a hand-written schema + store. Renaming or removing a field is destructive: keep the column with `@column(old_name)`.
+
+**Errors and status codes** ([CONVENTIONS.md](CONVENTIONS.md#errors-what-reaches-the-user)). `422 { errors: { field: [...] } }` structural (web controllers); `400 { message }` bad value, including a reference the caller can't see; `404` the URL's resource or parent missing or not the caller's; `409` business conflict. A plain `Error` from the domain is a `500`: wrap domain calls with `asBadRequest(…)` and blanks with `requireText(…)` (`src/shared/errors/domainErrors.ts`). Redirect targets from input go through `safeReturnTo`.
+
+**Auth.** Global `RolesGuard`. `@Roles('authenticated' | 'owner')` admits any logged-in user; `all` is public; any other string is matched literally against `user.role` (`admin`). Users register with role `user`; the seeded account is `admin`. Owner scoping: controllers pass `ownerScope(user)` (undefined for admin); the generated store returns 404 for someone else's row. `assertOwnerOrAdmin` (403, admin bypass) and `assertOwner` (403, no bypass) are for hand-written checks. References are checked against `dto.ownerId` on create and `existing.ownerId` on update ([CONVENTIONS.md](CONVENTIONS.md#cross-entity-checks-and-ownership)).
+
+**Rendering.** `@RenderX('<module>/views/<view>', title?, layout?)`: no `hx-request` → SSR HTML in the layout; `hx-request: true` → JSON `{ template, data }` rendered client-side. `user` is injected into the data. Only the helpers `eq`, `json`, `date` exist, registered in both `src/main.ts` and `web/js/app.js`. Every `src/shared/ui/views/components/*.hbs` is a partial. Return `new RenderRedirect(path)` from a `@RenderX` handler to redirect instead. After an HTMX request navigate with `hx-on::after-request="navigateOnSuccess(event, '<path>')"`. Forms: `data-error-for="<field>"` slots, and `data-error-for="form"` for `{ message }`. New modules get a link in `components/nav.hbs`; breadcrumbs come from it.
+
+## Developer
+
+**Order** (the feature doc's Technical design follows it): models and value objects → `npm run -s scaffold -- generate <module> --dry-run`, then for real on a clean tree → diff and revert what isn't yours → `npm run -s db:generate` and **read the SQL** (never accept an unrequested drop) → hand-owned store / service / controller code → views → events → unit tests → the docs the doc's **Docs** names. Never run `db:migrate`/`db:push`, build, boot, Docker or a browser: that is the tester's.
+
+**Traps when running `generate`** ([GENERATOR.md](GENERATOR.md#traps-when-running-generate)):
+- It scaffolds controllers and views for internal models and registers them: delete the files and the `*Module.ts` lines.
+- It rewrites hand-tuned files inside its blocks: revert them.
+- `@table(name)` and every tag argument need parentheses; `@pattern` is cut at the first `)`, so write `@pattern(^a$|^b$)`, no groups.
+- `drizzle-kit` asks "created or renamed?" and needs a TTY; a rename is a `RENAME`, anything else is drop + add.
+
+**Placeholders `generate` leaves** in created-once files: the service's `create`/`update` bodies, the web controllers' `newForm`/`detail`/`editForm` data and `@RenderX` titles, all four views, the placeholder tests (built from `name` alone). A new module also needs `public.ts` (if others use it) and a `nav.hbs` link; `scaffold` registers it in `AppModule.ts` and `drizzle.config.ts` globs its schemas.
+
+**Fixtures:** never edit `*.generated.ts`; wrap it in a hand-owned file. A validating value-object field without `@default` gets `'sample-<field>'` and throws. `Fake<Model>Store.update()` can't clear a nullable field: subclass it and delegate to the model's update method.
+
+**Web forms** (`src/shared/forms/formParse.ts`): a blank input posts `''`, which the generated schema coerces to `0`. Before `safeParse`: `emptyToNull` on create, `blankToNullIfPresent` on update (never `emptyToNull` on update: it clears absent fields), `parseIdList` for multi-selects (absent = `[]` in the web controller, "leave alone" in the API one), `parseOptionalId` for query ids.
+
+**Other traps:** an Alpine component must be registered before Alpine starts (load its script before Alpine in the layout); raw `sql` aggregates return timestamps as strings (`toDateOrNull`); a unique-index collision is `isDuplicateKeyError` → `409`.
+
+**Checks:** `npm run -s typecheck`, `npm run -s check:boundaries`, `npm run -s test:changed` (or `test:scoped -- <module>`). Nothing heavier.
+
+## Tester
+
+**Environment:** `npm run -s verify:up` (throwaway MySQL on 3307, migrations or a schema push when there are none, seed, build, boot on 3999; prints `BASE_URL`, `DATABASE_URL`, admin login), `npm run -s verify:down` at the end, always. Never touch port 3306. Logs: `.verify/up.log`, `.verify/app.log`. Ports move with `VERIFY_DB_PORT` / `VERIFY_APP_PORT`.
+
+**Runs:** `npm run -s test:scoped` (whole unit suite, once); `npm run -s e2e -- --feature NNN` while working; `npm run -s e2e` (everything, the regression check) **once**, at the end. Full output in `.verify/last-e2e.log`; grep it rather than re-running.
+
+**Specs:** `src/modules/<module>/tests/e2e/<NNN>-<slug>.e2e.ts`, `test.describe('<NNN> <title>', { tag: '@<NNN>' }, …)`, test names start `C<n> …`. Model spec: `src/modules/cms/tests/e2e/000-cms.e2e.ts`; helpers in `src/shared/tests/support/e2e.ts`: `staffApi()` (the seeded admin), `userApi()` (a new user; `.token` for a browser cookie, `.email`), `unique()`, `mainOf(html)`, `HX`. Each spec builds its own data through the JSON API. Use two `userApi()` clients for the foreign-owner case. Check both render paths of each page the feature changes.
+
+## Architect
+
+**What the generator can't express** (each is a design point, often a user decision): composite unique indexes, join tables, `float`/`decimal`/`json`/`enum` columns, foreign keys (references are plain ids checked in services), anything inside a generated block. Tag vocabulary: [ANNOTATIONS.md](ANNOTATIONS.md), read only the tables for the tags you use.
+
+**Where things are decided:** module ownership and allowed dependencies in `docs/app/architecture.md`; what earlier features built in their `DONE` docs (read their **Technical design** and **Code map**, not the whole doc). `docs/app/features/000-cms.md` is the worked example.

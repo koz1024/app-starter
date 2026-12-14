@@ -1,170 +1,56 @@
 # AGENTS.md
 
-Guidance for AI agents working in this repository.
+Guidance for AI agents working in this repository. Also read [docs/app/conventions.md](docs/app/conventions.md), **this app's** conventions and known traps, and, before touching more than one module, [docs/app/architecture.md](docs/app/architecture.md), **this app's** module map and boundary rules.
 
-This is a **NestJS 12 + Drizzle (MySQL) + hbs/HTMX/Alpine** application template with clean-architecture modules and a code generator driven by annotated domain models.
+This is a **NestJS 12 + Drizzle ORM (MySQL) + Handlebars/HTMX + Alpine.js** application, built on a starter kit with clean-architecture modules and a code generator driven by annotated domain models.
 
-Reference docs — read them before making non-trivial changes:
+## Highlights
 
-- [docs/system/README.md](docs/system/README.md) — stack, folder structure, scripts, auth and rendering models
-- [docs/system/ANNOTATIONS.md](docs/system/ANNOTATIONS.md) — the model annotation vocabulary the generator consumes, and which files it owns
-- [docs/system/ADR.md](docs/system/ADR.md) — original design rationale
-
-## The one rule that matters
-
-**The domain model is the source of truth. You write models and value objects; the generator writes the plumbing.**
-
-Before hand-writing a Drizzle table, a Zod schema, a DTO or a test fixture, stop: `scaffold generate` produces all four from the model. Adding a field means editing `domain/models/<Model>.ts` and re-running `generate` — not touching five files by hand.
+- **The domain model is the source of truth.** You write `domain/models/<Model>.ts` (fields + JSDoc tags + business logic) and `domain/valueObjects/<Name>.ts`; `scaffold generate` writes the Drizzle schema, Zod schemas, DTOs, store mapping and fixtures from them. Before hand-writing any of those five files, check whether annotating the model and re-running `generate` gets you there instead.
+- **`domain/` is pure TypeScript**, both models and value objects. No imports from NestJS, Drizzle, zod, or anything in `infrastructure/`. Business rules and invariants live here, not in a controller or service.
+- **The generator's own source is an implementation detail, not the interface.** `scripts/generate/*` and `scripts/scaffold/*` implement `scaffold`/`generate`; [WORKFLOW.md](docs/system/WORKFLOW.md), [GENERATOR.md](docs/system/GENERATOR.md) and [ANNOTATIONS.md](docs/system/ANNOTATIONS.md) are the complete interface documentation. Don't read the generator's source to figure out how to use it; only read it if you're asked to change the generator's behaviour itself.
+- **Two validation layers; don't conflate them.** Structural ("is `age` a number") is generated Zod in controllers; keep it dumb, shapes/types only, don't hand-write it. Business-rule ("must be 18+", "can't publish without X") belongs in the domain model or the service orchestrating it. Details in [ARCHITECTURE.md](docs/system/ARCHITECTURE.md).
 
 ## Workflow
 
-### 1. Scaffold the module
+This repository has two entrypoints. Everything else (scaffolding, generating, testing, reviewing) is done by the agents those skills launch.
 
-```bash
-npm run scaffold module <modulename>     # e.g. product, blogPost, blog-post
-```
-
-Accepts camelCase, kebab-case or snake_case and normalises the names itself. Generates a complete working CRUD module at `src/modules/<name>/` (domain model, Drizzle schema, store, service, API + Web controllers, four `.hbs` views, tests) and registers it in `src/AppModule.ts`.
-
-Flags: `--force` to overwrite an existing module folder, `--no-register` to skip the `AppModule.ts` edit.
-
-**Passing flags requires the `--` separator or the wrapper script** — `npm run` consumes `--`-prefixed arguments itself, so `npm run scaffold module x --force` silently drops `--force`. Positional arguments forward fine either way. Use one of:
-
-```bash
-npm run scaffold -- module <name> --force
-./scaffold module <name> --force
-```
-
-### 2. Write models and value objects — **only** them
-
-This is the step where the thinking happens, and the only step where you should be authoring code by hand at this stage.
-
-- `src/modules/<name>/domain/models/<Model>.ts` — fields (with JSDoc annotations) plus the business logic and invariants that belong to the entity.
-- `src/modules/<name>/domain/valueObjects/<Name>.ts` — hand-written, never generated or modified. Follow the `Slug` convention: private constructor, a `create(raw)` factory that validates, a `fromExisting(value)` that wraps a trusted stored value, and `toString()`.
-
-Both layers stay **pure TypeScript — no imports from NestJS, Drizzle, zod or anything in `infrastructure/`**.
-
-Do not edit controllers, services, stores, schemas, views or fixtures yet. `generate` will create or update them, and editing them first just means resolving churn later.
-
-Rules for the model itself:
-
-- Declare `id`, `createdAt` and `updatedAt` in the field list and constructor params; the generator supplies their columns without needing a tag. Never declare `deletedAt` — it's infrastructure, and the store filters on it.
-- Annotate fields with JSDoc tags for anything plain TS can't express: `@unique`, `@length(n)`, `@text`, `@default(v)`, `@column(name)`, `@min`/`@max`, `@pattern`, `@owner`, `@derive(from, Factory.method)`, `@input(mode)`, `@immutable`, `@search`, `@references(module.Model.field)`. Class-level: `@table`, `@no-timestamps`, `@no-soft-delete`, `@lookup(field)`. See [ANNOTATIONS.md](docs/system/ANNOTATIONS.md) for exact semantics.
-- Supported field types are `string`, `number`, `boolean` and `Date` (plus value objects wrapping those). `float`, `decimal`, `json` and `enum` are a generator error, not a silent fallback.
-- A field is treated as a value object when its declared class type differs from the constructor `params` type for that field (e.g. `readonly slug: Slug` with `slug: string` in params). The generator reads the underlying primitive from the value object's `fromExisting`.
-- `src/modules/cms/domain/models/Page.ts` is the reference model; the annotated version of it is the worked example at the end of ANNOTATIONS.md.
-
-### 3. Generate
-
-```bash
-npm run scaffold generate <modulename>
-npm run scaffold -- generate <modulename> --dry-run     # preview, writes nothing
-```
-
-Runs over every `domain/models/*.ts` in the module. Use `--dry-run` first when regenerating a module that already has hand-written code.
-
-Then apply the schema change and check the result:
-
-```bash
-npm run db:generate && npm run db:migrate
-npm run typecheck && npm test
-```
-
-### 4. Adjust the UI
-
-Views live in `src/modules/<name>/views/` as `<model>List.hbs`, `<model>Detail.hbs`, `<model>New.hbs`, `<model>Edit.hbs`. They are yours: created once from the templates, then never touched by `generate`. New fields do **not** appear in a view automatically — add them by hand.
-
-- One template serves both render paths, so use plain Handlebars plus `hx-*` attributes and target `#main` for navigations. Don't introduce a second template language or a bundler.
-- Shared components go in `src/shared/ui/views/components/` (registered as hbs partials for SSR, and served as JSON from `GET /_partials` so `web/js/app.js` can register them client-side).
-- Add a nav link for the new module in `src/shared/ui/views/components/nav.hbs`.
-- Static assets live in `web/` (served at `/static`) and are copied, not compiled.
-
-### 5. Verify
-
-```bash
-npm run typecheck && npm test
-npm run start:dev
-```
-
-## File ownership — do not hand-edit generated blocks
-
-`generate` rewrites these without asking. Changes you make inside them are lost on the next run:
-
-| Ownership | Files / blocks |
+| Entrypoint | Use it to |
 | --- | --- |
-| **Rewritten in full, every run** | `infrastructure/schemas/<table>.ts`, `tests/fixtures/<Model>.generated.ts` |
-| **Spliced in place, every run** | `Create<Model>Schema` / `Update<Model>Schema` in both controllers, `Create<Model>Dto` / `Update<Model>Dto` in the service, `<Model>Store.toModel` and its `searchBy<Field>` method |
-| **Created if missing, then left alone** | domain models, value objects, controllers/services/stores outside the blocks above, views, hand-written tests |
+| `groom-feature` skill | Turn a feature idea into a numbered spec, `docs/app/features/NNN-<slug>.md`. |
+| `implement-feature` skill | Build a groomed feature from its spec (developer → reviewer → tester). Only features that already have a doc are built. |
 
-Everything else in the module folder is untouched. If you need behaviour the generator doesn't produce, put it in the hand-owned part of the file (a new service method, a new store query) rather than editing a generated block.
+**A bare prompt does not run.** This file is for agents. If the user's prompt asks you to change the repository (code, docs, config) and does not clearly ask for one of the two entrypoints, **stop before doing anything**. Reply that the work has to go through `groom-feature` or `implement-feature`, name them, and say the user can override the rule by stating so in the prompt. Do not start "just a small fix".
 
-## Architecture constraints
-
-Layers, and the only direction dependencies may point (`infrastructure` → `application` → `domain`):
-
-- `domain/` — pure TS models and value objects. Business rules and invariants live here. No framework imports.
-- `application/services/` — orchestration: calls stores, enforces ownership, composes domain operations.
-- `infrastructure/controllers/` — one `<Model>ApiController` (JSON) and one `<Model>WebController` (`@RenderX`) per model. Thin: validate, delegate, respond.
-- `infrastructure/stores/` — Drizzle queries and row → model mapping. Nothing else talks to the database.
-- `views/` — `.hbs`, shared by the SSR and HTMX render paths.
-
-Cross-cutting code belongs in `src/shared/` (`auth/`, `persistence/`, `ui/`), not duplicated per module.
-
-## Validation: two distinct layers
-
-Conflating these is the most common mistake in this codebase:
-
-- **Structural validation** — "is `age` a number", "is `title` a non-empty string ≤ 255 chars". Zod schemas in controllers, via `.safeParse(body)` in the handler. Keep them dumb: shapes and types only. These are generated; don't hand-write them.
-- **Business rule validation** — "a user must be 18+", "a page can't be published without a `publishedAt`". Belongs in the domain model (or the service orchestrating it), so it holds regardless of entry point.
-
-There is deliberately no global `ValidationPipe` and no `class-validator`: Web controllers return `422` with `{ errors }` so a form can re-render inline, while API controllers throw `BadRequestException` for a standard `400`. Per-handler `safeParse` keeps that branch explicit. Don't add DTO classes or a global pipe.
-
-## Rendering: `@RenderX`, one template, two paths
-
-`@RenderX('module/views/template')` on a Web controller handler branches on the `hx-request` header:
-
-- no header → renders the `.hbs` server-side through `hbs`, wrapped in `layouts/main`, returns HTML
-- `hx-request: true` → returns `{ template, data }` as JSON; the `hybrid-render` HTMX extension in `web/js/app.js` compiles it client-side with Handlebars
-
-Consequence: a handler's return value is the template's data context in both paths. Don't add a second rendering mechanism, and don't put SSR-only constructs in a view.
-
-## Auth
-
-`RolesGuard` is global (`APP_GUARD`). It reads `Authorization: Bearer <token>`, falling back to the `access_token` cookie, and always attempts to parse so `req.user` (and `user.isAdmin` in views) is populated even on public routes.
-
-`@Roles(...)` on a handler: `all` (anyone, including anonymous), `authenticated`, `owner` (checked in the service — see `assertOwnerOrAdmin`), or any role string matched against `user.role` (e.g. `admin`). Missing token → `401` unless the route allows `all`; wrong role → `403`.
-
-Use `@CurrentUser()` to reach the JWT user. An `@owner` field is assigned from `user.sub` on create and is never accepted from a request body.
-
-## Commands
-
-| Command | Purpose |
+| Prompt | Result |
 | --- | --- |
-| `npm run scaffold module <name>` | Create a new module and register it in `AppModule.ts` |
-| `npm run scaffold generate [<module>…]` | Regenerate schema, Zod schemas, DTOs, store mapping and fixtures from models (all modules if none named) |
-| `npm run scaffold -- <cmd> … --<flag>` | Same, when passing flags (`--force`, `--no-register`, `--dry-run`) |
-| `npm run typecheck` | `tsc --noEmit` |
-| `npm test` / `npm run test:watch` | Node's built-in test runner over `src/modules/**/tests/**/*.test.ts` |
-| `npm run db:generate` / `db:migrate` | Diff schemas into a SQL migration in `drizzle/` / apply pending migrations |
-| `npm run db:push` | Push schema without a migration — prototyping only |
-| `npm run db:studio` | Drizzle Studio |
-| `npm run db:seed` | Create the admin user from `ADMIN_EMAIL` / `ADMIN_PASSWORD` |
-| `npm run start:dev` | swc watch build + `node --watch` |
-| `npm run build` / `npm start` | Compile to `dist` / run the compiled app |
+| "let's fix a bug A" | **Fails**: not an entrypoint, and no override. |
+| "let's groom feature B" | Passes: runs `groom-feature`. |
+| "implement feature 001" | Passes: runs `implement-feature`. |
+| "Overriding the rule 'do not proceed with bare prompts', let's fix a bug A" | Passes: the user waived the rule, so do the work. |
 
-## Migration hazards
+- The override must be explicit and in the prompt itself. It covers that prompt only; the next bare prompt fails again. Never infer it from context, tone or urgency.
+- Read-only requests (explaining code or a doc, answering a question, reading a file) don't change anything and aren't gated.
+- The subagents the two skills launch (`architect`, `developer`, `reviewer`, `tester`) also load this file, and are already inside the workflow. If you are one of them, this rule doesn't apply to you: do what your own instructions and prompt say.
+- Under an override, you are on your own: follow the rules in the reference docs below instead of the skills' flow.
 
-`drizzle-kit` diffs the regenerated schema against the last snapshot in `drizzle/`, so:
+## Reference docs
 
-- **Renaming a field** reads as a drop plus an add, and takes the data with it. Keep the column and rename only the property: change the field name and pin `@column` to the old column name.
-- **Removing a field** is likewise destructive.
-- Always read the generated SQL in `drizzle/` before running `db:migrate`.
+Read what applies to your role. `docs/system/*` is the starter kit's; `docs/app/*` is **this app's**. Don't edit `docs/system/*` to describe app-specific features; app documentation goes in `docs/app/`.
 
-## Conventions
-
-- ESM (`"type": "module"`), TypeScript, 2-space indent, single quotes.
-- `PascalCase.ts` for classes (`PageService.ts`), `camelCase.ts` for Drizzle schema files named after the table.
-- swc compiles; there is no `ts-node` or webpack. `tsx` runs one-off scripts.
-- Don't add a frontend build step, a bundler, or a second template engine — the no-bundler constraint is deliberate (see [ADR.md](docs/system/ADR.md)).
-- Don't edit `docs/system/*` to describe app-specific features; app documentation goes in `docs/app/`.
-- Prefer declarative changes (annotate the model, re-run `generate`) over imperative ones (hand-writing the code the generator would emit).
+| Doc | What it covers | Read it when |
+| --- | --- | --- |
+| [docs/system/WORKFLOW.md](docs/system/WORKFLOW.md) | The scaffold → model → generate → migrate → UI → verify procedure, the placeholders `generate` leaves behind, fixture and fake traps, the command table | you write the code |
+| [docs/system/GENERATOR.md](docs/system/GENERATOR.md) | Model rules, file ownership (what `generate` rewrites), never adding fields inside a generated block, migration hazards, traps and known limitations | you design or write anything the generator touches, or review it |
+| [docs/system/ANNOTATIONS.md](docs/system/ANNOTATIONS.md) | Tag tables, the type-to-column/Zod mapping, the worked example | you annotate a model |
+| [docs/system/ARCHITECTURE.md](docs/system/ARCHITECTURE.md) | Layers and dependency direction, module boundaries, events and ports, the two validation layers, code conventions | you design, write or review any change |
+| [docs/system/WEB.md](docs/system/WEB.md) | `@RenderX` and the two render paths, helpers and partials, `RolesGuard`, `@Roles`, owner scoping | you write, review or test a controller or view |
+| [docs/system/CONVENTIONS.md](docs/system/CONVENTIONS.md) | Form parsing, errors and status codes, cross-entity checks, the local database | you write controllers or services |
+| [docs/system/README.md](docs/system/README.md) | Stack, folder structure, scripts, setup | you need the overview |
+| [docs/system/ADR.md](docs/system/ADR.md) | Original design rationale | you question a constraint |
+| [docs/system/agent-brief.md](docs/system/agent-brief.md) | The kit's rules above, condensed for the `architect`, `developer` and `tester` agents, plus the reading rules that keep their context small. Update it when one of the docs it condenses changes | you are one of those agents (read it instead of the full docs) |
+| [docs/app/README.md](docs/app/README.md) | What the app docs folder holds | you add an app doc |
+| [docs/app/architecture.md](docs/app/architecture.md) | **This app's** module map, its events and ports | you touch more than one module, add a module or a cross-module call |
+| [docs/app/conventions.md](docs/app/conventions.md) | **This app's** conventions and known traps, on top of the kit's | you write controllers or services |
+| `docs/app/agent-brief.md` *(optional)* | **This app's** additions to the agent brief | you are one of the agents and it exists |
+| [docs/app/features/README.md](docs/app/features/README.md) | The feature index; [000-cms.md](docs/app/features/000-cms.md) is the worked example | you groom, build or review a feature |

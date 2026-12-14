@@ -1,0 +1,26 @@
+# Rendering and auth
+
+How a web handler turns data into HTML or a JSON template, and how access is decided. Read it before writing or testing a controller or a view.
+
+## Rendering: `@RenderX`, one template, two paths
+
+`@RenderX(templatePath, title?, layoutPath?)` on a Web controller handler branches on the `hx-request` header — `templatePath` is relative to `src/modules/`, e.g. `'cms/views/pageList'`; `title` defaults to `''` and becomes `pageTitle` in the view data, and may interpolate the handler's returned data with `${path.to.value}` (e.g. `'${page.title}'`); `layoutPath` defaults to `'layouts/main'` and is only used for the full-page path:
+
+- no header → renders the `.hbs` server-side through `hbs`, wrapped in the layout, returns HTML
+- `hx-request: true` → returns `{ template, data }` as JSON; the `hybrid-render` HTMX extension in `web/js/app.js` compiles it client-side with Handlebars (the layout is skipped — HTMX is swapping into an already-rendered page)
+
+Errors on web routes (HTML error pages, the 401 redirect) are handled by `WebExceptionFilter`; see [Errors: what reaches the user](CONVENTIONS.md#errors-what-reaches-the-user).
+
+`user` (shrunk from the JWT: `id`, `email`, `role`, `isAdmin`) is injected into the view data automatically in both paths — handlers don't pass it themselves. Consequence: a handler's return value is the template's data context in both paths. Don't add a second rendering mechanism, and don't put SSR-only constructs in a view.
+
+**Helpers and partials.** Only `eq`, `json` and `date` exist, and each is registered twice — in `src/main.ts` (SSR) and `web/js/app.js` (client) — so a new helper must be added to both. Every `.hbs` in `src/shared/ui/views/components/` is a partial named after its file (`{{> flash}}`, or `{{> myField name="x" value=y}}` with parameters), served to the client by `/_partials`. Pre-select an `<option>` with `{{#if (eq id ../model.field)}}selected{{/if}}`. Breadcrumbs are derived from `nav.hbs` by URL prefix, so a route with no nav link shows only its page heading.
+
+## Auth
+
+`RolesGuard` is global (`APP_GUARD`). It reads `Authorization: Bearer <token>`, falling back to the `access_token` cookie, and always attempts to parse so `req.user` (and `user.isAdmin` in views) is populated even on public routes.
+
+`@Roles(...)` on a handler: `all` (anyone, including anonymous), `authenticated` (any logged-in user), `owner` (any authenticated user at the guard — the real check is `ownerId` in the service/store; `src/shared/auth/assertOwnerOrAdmin.ts` is the 403 variant with an admin bypass, `assertOwner.ts` is the strict owner-only variant), or any role string matched against `user.role` (e.g. `admin`). Missing token → `401` unless the route allows `all`; wrong role → `403`.
+
+Use `@CurrentUser()` to reach the JWT user. An `@owner` field is assigned from `user.sub` on create and is never accepted from a request body.
+
+Generated service and store methods take an optional `ownerId`. When it is passed, list/search are filtered to that owner and get/update/delete return 404 if the row is not theirs. Omit it for unscoped access (public resources, or an admin). Controllers pass `ownerScope(user)` from `src/shared/auth/ownerScope.ts` — `undefined` for admins, `user.sub` otherwise.

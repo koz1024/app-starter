@@ -6,6 +6,7 @@
 
 - Scaffolded list and search pages are no longer public: they need a logged-in user and show only that user's rows (admins see every row).
 - New UI shell: a sidebar (`components/nav.hbs`, with sections and nested links), a topbar with breadcrumbs built from the sidebar, the Inter font and Lucide icons. Logged-out visitors get a public header instead. Apps that edited `layouts/main.hbs`, `components/nav.hbs` or `web/css/app.css` need to merge.
+- AI harness: `AGENTS.md` now routes changes through two Claude Code skills, `groom-feature` and `implement-feature`, and a prompt that asks for a change without one of them is refused unless it explicitly overrides that rule. `CLAUDE.md` loads `AGENTS.md`.
 - Generated service and store methods take an optional `ownerId`. When it is passed, reads and writes are scoped to that owner, and a row owned by someone else is a 404 instead of a 403. Controllers pass `ownerScope(user)`.
 
 ### Added
@@ -30,9 +31,16 @@
 - End-to-end tests with Playwright: `npm run -s e2e` runs `src/modules/*/tests/e2e/*.e2e.ts` against the verification environment. Specs for smoke, web errors, HTMX error feedback and the `cms` module (`000-cms.e2e.ts`, the model spec). Helpers in `src/shared/tests/support/e2e.ts`.
 - `npm run -s test:changed` and `npm run -s test:scoped -- <module>`: quiet unit-test runs for the modules you touched.
 
+- Agents `architect`, `developer`, `reviewer` and `tester` (`.claude/agents/`), and the skills `groom-feature` and `implement-feature` (`.claude/skills/`). They read the kit's rules from `docs/system/agent-brief.md`, plus `docs/app/agent-brief.md` when an app adds one.
+- System docs: `WORKFLOW.md`, `GENERATOR.md` (with the generator's traps and known limitations), `ARCHITECTURE.md` (module boundaries, events, ports), `WEB.md`, `CONVENTIONS.md` (form parsing, errors and status codes, cross-entity checks, the local database) and `agent-brief.md`.
+- App docs skeleton: `docs/app/README.md`, `architecture.md`, `conventions.md`, and `features/README.md` with `000-cms.md`, the `cms` module written up as a `DONE` feature. The next groomed feature is `001`.
+- `npm run usage`: token usage per run of the latest Claude Code session.
+
 ### Changed
 
 - `npm test` also runs tests under `src/shared`.
+- `ANNOTATIONS.md` shows tag arguments in parentheses (`@table(pages)`); the form without them is silently ignored.
+- The root README's dev flow describes the two skills; its licence links are fixed.
 - Delete buttons (cms and the scaffold template) leave the page only when the delete succeeded.
 - Scaffold naming: an irregular-plural exception for one word ending in a single `z`.
 

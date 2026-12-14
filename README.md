@@ -26,15 +26,24 @@ npm run db:seed       # creates ADMIN_EMAIL / ADMIN_PASSWORD as role "admin" (no
 
 The app listens on `http://localhost:<PORT>` (default `3000`). Visit `/pages` (public) or `/login` to sign in as the seeded admin and manage pages at `/pages/new`.
 
-## suggested dev flow
+## Suggested dev flow
 
-1. Clone the starter
-2. `npm run scaffold module <modulename>`
-3. Create/adjust needed models and value objects (only them)
-4. `npm run scaffold generate <modulename>`
-5. Adjust UI
-6. `npm run start:dev`
+Work goes through two Claude Code skills (see [AGENTS.md](AGENTS.md)):
+
+1. `/groom-feature <idea>`: interviews you about the feature, has the `architect` agent design it, and writes a numbered spec to `docs/app/features/NNN-<slug>.md`.
+2. `/implement-feature NNN`: the `developer` agent builds it (models, `scaffold generate`, the hand-written code, unit tests), the `reviewer` checks the diff, and the `tester` verifies every acceptance criterion against a throwaway database with Playwright specs. `npm run usage` then shows what the run cost.
+
+A prompt that asks for a change without one of the two skills is refused unless it says it overrides that rule.
+
+By hand, the generator flow is:
+
+1. `npm run scaffold module <modulename>`
+2. Write the models and value objects (only them)
+3. `npm run scaffold generate <modulename>`
+4. Adjust the UI and the placeholder code `generate` leaves (see [docs/system/WORKFLOW.md](docs/system/WORKFLOW.md))
+5. `npm run typecheck && npm run check:boundaries && npm test`
+6. `npm run verify:up`, `npm run -s e2e`, `npm run verify:down` (needs Docker, and `npx playwright install chromium` once)
 
 ## License
 
-The starter is licensed under the Apache License 2.0 — see [LICENSE](../../LICENSE) and [NOTICE](../../NOTICE). Applications built from it are yours; the license only asks that copies and derivatives of the template itself keep the license and notice files and state significant changes.
+The starter is licensed under the Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE). Applications built from it are yours; the license only asks that copies and derivatives of the template itself keep the license and notice files and state significant changes.

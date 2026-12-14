@@ -55,16 +55,16 @@ readonly title: string;
 
 ## Class tags
 
-Written as JSDoc above the class declaration:
+Written as JSDoc above the class declaration. Every tag that takes an argument takes it in parentheses:
 
 ```ts
-/** @table pages */
+/** @table(pages) */
 export class Page { ... }
 ```
 
 | Tag | Argument | Default | Effect |
 | --- | --- | --- | --- |
-| `@table` | identifier | snake_case plural of the class name | The MySQL table name and the Drizzle export name in `infrastructure/schemas/`. |
+| `@table(name)` | identifier | snake_case plural of the class name | The MySQL table name and the Drizzle export name in `infrastructure/schemas/`. The parentheses are required: `@table pages` is silently ignored and the default name is used. |
 | `@no-timestamps` | — | timestamps on | Omits `createdAt` / `updatedAt`. |
 | `@no-soft-delete` | — | soft delete on | Omits `deletedAt`; `delete` becomes a hard `DELETE` instead of an `UPDATE`. |
 | `@lookup(field)` | field name | `id` | Alternative unique key used by routes other than `:id` (`cms` uses `slug`). Must name a field tagged `@unique`. |
@@ -157,7 +157,7 @@ Two things to watch, same as any Drizzle-backed schema change:
 ## Worked example
 
 ```ts
-/** @table pages */
+/** @table(pages) */
 export class Page {
   readonly id: number;
   /** @unique @derive(title, Slug.create) */
