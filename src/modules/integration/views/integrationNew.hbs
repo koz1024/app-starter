@@ -1,0 +1,102 @@
+<div class="page-header">
+  <h1>Connect {{kindLabel}} provider</h1>
+</div>
+
+{{#if existing}}
+<p style="color:#94a3b8">
+  You already have an {{kindLabel}} provider connected — "{{existing.name}}". Delete it first if
+  you want to connect a different one.
+  <a href="/integrations/{{existing.id}}" hx-get="/integrations/{{existing.id}}" hx-target="#main" hx-push-url="true">Manage it.</a>
+</p>
+{{else}}
+<form
+  class="form"
+  hx-post="/integrations"
+  hx-swap="none"
+  x-data="{
+    type: '{{types.[0]}}',
+    defaultModel: '',
+    fromEmail: '',
+    fromName: '',
+    domain: '',
+    region: 'us',
+    get settings() {
+      switch (this.type) {
+        case 'OpenRouter': return JSON.stringify({ defaultModel: this.defaultModel || undefined });
+        case 'Resend': return JSON.stringify({ fromEmail: this.fromEmail, fromName: this.fromName || undefined });
+        case 'Mailgun': return JSON.stringify({ domain: this.domain, region: this.region, fromEmail: this.fromEmail, fromName: this.fromName || undefined });
+        default: return '{}';
+      }
+    },
+  }"
+>
+  <p class="form-error" data-error-for="form"></p>
+
+  <div class="form-group">
+    <label for="name">Name</label>
+    <input id="name" type="text" name="name" required maxlength="255" placeholder="e.g. My OpenRouter account" />
+    <p class="form-error" data-error-for="name"></p>
+  </div>
+
+  {{#if singleType}}
+  <input type="hidden" name="type" value="{{types.[0]}}" />
+  {{else}}
+  <div class="form-group">
+    <label for="type">Provider</label>
+    <select id="type" name="type" x-model="type">
+      {{#each types}}
+      <option value="{{this}}">{{this}}</option>
+      {{/each}}
+    </select>
+    <p class="form-hint">Can't be changed after the integration is created.</p>
+    <p class="form-error" data-error-for="type"></p>
+  </div>
+  {{/if}}
+
+  <div class="form-group">
+    <label for="apiKey">API key</label>
+    <input id="apiKey" type="password" name="apiKey" autocomplete="off" required placeholder="Paste the key from your provider's dashboard" />
+    <p class="form-error" data-error-for="apiKey"></p>
+  </div>
+
+  <div class="form-group" x-show="type === 'OpenRouter'">
+    <label for="defaultModel">Default model (optional)</label>
+    <input id="defaultModel" type="text" x-model="defaultModel" placeholder="openai/gpt-4o-mini" />
+    <p class="form-hint">Used when the caller doesn't name a model itself. See <a href="https://openrouter.ai/models" target="_blank" rel="noopener">openrouter.ai/models</a> for ids.</p>
+  </div>
+
+  <div class="form-group" x-show="type === 'Mailgun'">
+    <label for="domain">Sending domain</label>
+    <input id="domain" type="text" x-model="domain" placeholder="mg.yourdomain.com" />
+  </div>
+
+  <div class="form-group" x-show="type === 'Mailgun'">
+    <label for="region">Region</label>
+    <select id="region" x-model="region">
+      <option value="us">US</option>
+      <option value="eu">EU</option>
+    </select>
+  </div>
+
+  <div class="form-group" x-show="type === 'Resend' || type === 'Mailgun'">
+    <label for="fromEmail">From address</label>
+    <input id="fromEmail" type="email" x-model="fromEmail" placeholder="hello@yourdomain.com" />
+  </div>
+
+  <div class="form-group" x-show="type === 'Resend' || type === 'Mailgun'">
+    <label for="fromName">From name (optional)</label>
+    <input id="fromName" type="text" x-model="fromName" placeholder="Your Company" />
+  </div>
+
+  <input type="hidden" name="settings" :value="settings" />
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn--primary">Connect</button>
+    <!-- The enclosing form sets hx-swap="none" so its own submit doesn't
+         touch the DOM; hx-swap is inherited by descendants, so this link
+         must override it back to a real swap or the navigation silently
+         no-ops (URL pushes, but #main never updates). -->
+    <a class="btn btn--ghost" href="/integrations/{{kind}}" hx-get="/integrations/{{kind}}" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">Cancel</a>
+  </div>
+</form>
+{{/if}}

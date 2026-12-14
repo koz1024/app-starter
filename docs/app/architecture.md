@@ -7,6 +7,7 @@ This app's modules, who may depend on whom, its events and its cross-boundary po
 | Module | Owns | May depend on |
 | --- | --- | --- |
 | `auth` | `User` (roles `admin` and `user`), login, register, logout | — |
+| `integration` | `Integration`: an owner's connected LLM (OpenRouter) or email (Resend, Mailgun) account, key sealed with `SecretBox`; the `LlmClient` and `EmailSender` commands (see [001-integration.md](features/001-integration.md)) | — |
 | `cms` | `Page` (slug, title, content, published, author), public page list and detail, authoring (see [000-cms.md](features/000-cms.md)) | — |
 
 ## Events

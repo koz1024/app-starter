@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.1.0] - 2026-12-14
+
+### Added
+
+- Module `integration`: an owner connects their own LLM (OpenRouter) or email (Resend, Mailgun) provider, one per kind, with pages under `/integrations/llm` and `/integrations/email` and a JSON API under `/api/integrations`. Other modules call `LlmClient` and `EmailSender` from its `public.ts`. See `docs/app/features/001-integration.md`, which also says how to remove the module.
+- `src/shared/crypto`: `SecretBox` (global `CryptoModule`) seals secrets at rest with AES-256-GCM under `SECRETS_KEY`.
+- `.env.example`: `SECRETS_KEY`, `APP_NAME`, `PUBLIC_BASE_URL`, `LLM_TIMEOUT_MS`. The verification environment sets a throwaway `SECRETS_KEY` and `PUBLIC_BASE_URL`.
+- Nav: a **Settings** section with the two provider pages.
+
 ## [2.0.0] - 2026-12-14
 
 ### Breaking

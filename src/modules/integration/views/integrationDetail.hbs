@@ -1,0 +1,53 @@
+<div class="detail-header">
+  <h1>{{integration.name}} <span class="badge badge--gray">{{integration.type}}</span></h1>
+  <p class="detail-meta">
+    Last updated {{date integration.updatedAt}}
+  </p>
+</div>
+
+<!-- Rendered inline (not via the layout's shared {{> flash}}) because htmx only
+     swaps #main — see login.hbs for the same pattern used after a redirect. -->
+{{#if flashSuccess}}
+<div class="flash flash--success" style="margin-bottom:1rem;border-radius:6px">
+  {{flashSuccess}}
+</div>
+{{/if}}
+{{#if flashError}}
+<div class="flash flash--error" style="margin-bottom:1rem;border-radius:6px">
+  {{flashError}}
+</div>
+{{/if}}
+
+<dl class="meta-grid">
+  <dt>API key</dt><dd>{{integration.secretHint}}</dd>
+  {{#if integration.settings.defaultModel}}
+  <dt>Default model</dt><dd>{{integration.settings.defaultModel}}</dd>
+  {{/if}}
+  {{#if integration.settings.domain}}
+  <dt>Sending domain</dt><dd>{{integration.settings.domain}} ({{integration.settings.region}})</dd>
+  {{/if}}
+  {{#if integration.settings.fromEmail}}
+  <dt>From address</dt><dd>{{#if integration.settings.fromName}}{{integration.settings.fromName}} {{/if}}&lt;{{integration.settings.fromEmail}}&gt;</dd>
+  {{/if}}
+</dl>
+
+{{#if canEdit}}
+<div class="card__actions" style="margin-bottom:1.5rem">
+  <a class="btn btn--ghost btn--sm" href="/integrations/{{integration.id}}/edit" hx-get="/integrations/{{integration.id}}/edit" hx-target="#main" hx-push-url="true">Edit</a>
+  <!-- hx-swap="none": the response body is empty, HX-Location does the navigation. -->
+  <form hx-post="/integrations/{{integration.id}}/test" hx-swap="none">
+    <button type="submit" class="btn btn--ghost btn--sm">Test</button>
+  </form>
+  <button
+    class="btn btn--danger btn--sm"
+    hx-delete="/integrations/{{integration.id}}"
+    hx-confirm="Delete this integration?"
+    hx-on::after-request="navigateOnSuccess(event, '/integrations/{{kind}}')"
+  >Delete</button>
+</div>
+{{/if}}
+
+<!-- Any hand-written hx-get used for full navigation (as opposed to an
+     in-place action like the delete button above) must set hx-push-url,
+     otherwise HTMX swaps the content but leaves the address bar stale. -->
+<p style="margin-top:2rem"><a href="/integrations/{{kind}}" hx-get="/integrations/{{kind}}" hx-target="#main" hx-push-url="true">&larr; Back</a></p>

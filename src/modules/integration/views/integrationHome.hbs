@@ -1,0 +1,45 @@
+<div class="page-header">
+  <h1>{{kindLabel}} provider</h1>
+  {{#unless integration}}
+  <a class="btn btn--primary" href="/integrations/{{kind}}/new" hx-get="/integrations/{{kind}}/new" hx-target="#main" hx-push-url="true">+ Connect</a>
+  {{/unless}}
+</div>
+<p class="form-hint" style="margin-top:-0.5rem">
+  {{#if (eq kind "llm")}}
+  Connect your OpenRouter account. Features that call an AI use it unless they name a
+  different one. One LLM provider per account.
+  {{else}}
+  Connect your Resend or Mailgun account. Features that send email use it unless they name a
+  different one. One email provider per account — switch by deleting this one and
+  connecting the other.
+  {{/if}}
+</p>
+
+{{#if integration}}
+<div class="card" id="integration-{{integration.id}}">
+  <div class="card__title">
+    <a href="/integrations/{{integration.id}}" hx-get="/integrations/{{integration.id}}" hx-target="#main" hx-push-url="true">{{integration.name}}</a>
+    <span class="badge badge--gray">{{integration.type}}</span>
+  </div>
+  <div class="card__meta">
+    Key {{integration.secretHint}} · Updated {{date integration.updatedAt}}
+  </div>
+  {{#if integration.canEdit}}
+  <div class="card__actions">
+    <a class="btn btn--ghost btn--sm" href="/integrations/{{integration.id}}/edit" hx-get="/integrations/{{integration.id}}/edit" hx-target="#main" hx-push-url="true">Edit</a>
+    <button
+      class="btn btn--danger btn--sm"
+      hx-delete="/integrations/{{integration.id}}"
+      hx-confirm="Disconnect this {{kindLabel}} provider?"
+      hx-swap="none"
+      hx-on::after-request="navigateOnSuccess(event, '/integrations/{{kind}}')"
+    >Disconnect</button>
+  </div>
+  {{/if}}
+</div>
+{{else}}
+<p style="color:#94a3b8">
+  No {{kindLabel}} provider connected yet.
+  <a href="/integrations/{{kind}}/new" hx-get="/integrations/{{kind}}/new" hx-target="#main" hx-push-url="true">Connect one.</a>
+</p>
+{{/if}}

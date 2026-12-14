@@ -35,6 +35,9 @@ export const ADMIN_EMAIL = 'admin@example.com';
 export const ADMIN_PASSWORD = 'change-me-123';
 export const BASE_URL = `http://localhost:${APP_PORT}`;
 
+/** A fixed throwaway key: 32 bytes, base64. Never a real one. */
+const SECRETS_KEY = Buffer.from('verify-secret-key-32-bytes-long!!'.slice(0, 32)).toString('base64');
+
 /** What the app and its db scripts read, set explicitly on top of the caller's PATH etc. */
 export function appEnv(): NodeJS.ProcessEnv {
   return {
@@ -46,5 +49,7 @@ export function appEnv(): NodeJS.ProcessEnv {
     JWT_EXPIRES_IN: '1d',
     ADMIN_EMAIL,
     ADMIN_PASSWORD,
+    PUBLIC_BASE_URL: BASE_URL,
+    SECRETS_KEY,
   };
 }

@@ -3,19 +3,23 @@ import { ConfigModule } from '@nestjs/config';
 import { PersistenceModule } from './shared/persistence/PersistenceModule';
 import { SharedAuthModule } from './shared/auth/SharedAuthModule';
 import { EventsModule } from './shared/events/EventsModule';
+import { CryptoModule } from './shared/crypto/CryptoModule';
 import { UiModule } from './shared/ui/UiModule';
 import { AuthModule } from './modules/auth/AuthModule';
 import { CmsModule } from './modules/cms/CmsModule';
+import { IntegrationModule } from './modules/integration/IntegrationModule';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     PersistenceModule,
     EventsModule,
+    CryptoModule,
     SharedAuthModule,
     UiModule,
     AuthModule,
     CmsModule,
+    IntegrationModule,
   ],
 })
 export class AppModule {}

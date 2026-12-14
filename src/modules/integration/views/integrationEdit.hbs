@@ -1,0 +1,102 @@
+<div class="page-header">
+  <h1>Edit Integration</h1>
+</div>
+
+<form
+  class="form"
+  hx-put="/integrations/{{integration.id}}"
+  hx-swap="none"
+  x-data="{
+    defaultModel: '',
+    fromEmail: '',
+    fromName: '',
+    domain: '',
+    region: 'us',
+    init() {
+      Object.assign(this, {{json integration.settings}});
+    },
+    get settings() {
+      switch ('{{integration.type}}') {
+        case 'OpenRouter': return JSON.stringify({ defaultModel: this.defaultModel || undefined });
+        case 'Resend': return JSON.stringify({ fromEmail: this.fromEmail, fromName: this.fromName || undefined });
+        case 'Mailgun': return JSON.stringify({ domain: this.domain, region: this.region, fromEmail: this.fromEmail, fromName: this.fromName || undefined });
+        default: return '{}';
+      }
+    },
+  }"
+>
+  <p class="form-error" data-error-for="form"></p>
+
+  <div class="form-group">
+    <label>Provider</label>
+    <p>{{integration.type}} <span class="form-hint">(can't be changed after creation)</span></p>
+  </div>
+
+  <div class="form-group">
+    <label for="name">Name</label>
+    <input id="name" type="text" name="name" value="{{integration.name}}" required maxlength="255" />
+    <p class="form-error" data-error-for="name"></p>
+  </div>
+
+  <div class="form-group">
+    <label for="apiKey">API key</label>
+    <input id="apiKey" type="password" name="apiKey" autocomplete="off" placeholder="Leave blank to keep {{integration.secretHint}}" />
+    <p class="form-error" data-error-for="apiKey"></p>
+  </div>
+
+  {{#if (eq integration.type "OpenRouter")}}
+  <div class="form-group">
+    <label for="defaultModel">Default model (optional)</label>
+    <input id="defaultModel" type="text" x-model="defaultModel" placeholder="openai/gpt-4o-mini" />
+    <p class="form-hint">See <a href="https://openrouter.ai/models" target="_blank" rel="noopener">openrouter.ai/models</a> for ids.</p>
+  </div>
+  {{/if}}
+
+  {{#if (eq integration.type "Mailgun")}}
+  <div class="form-group">
+    <label for="domain">Sending domain</label>
+    <input id="domain" type="text" x-model="domain" placeholder="mg.yourdomain.com" />
+  </div>
+  <div class="form-group">
+    <label for="region">Region</label>
+    <select id="region" x-model="region">
+      <option value="us">US</option>
+      <option value="eu">EU</option>
+    </select>
+  </div>
+  {{/if}}
+
+  <!-- Resend and Mailgun both take a from-address; kept as two separate
+       blocks (not `||`) since the `eq` helper only compares two values. -->
+  {{#if (eq integration.type "Resend")}}
+  <div class="form-group">
+    <label for="fromEmail">From address</label>
+    <input id="fromEmail" type="email" x-model="fromEmail" placeholder="hello@yourdomain.com" />
+  </div>
+  <div class="form-group">
+    <label for="fromName">From name (optional)</label>
+    <input id="fromName" type="text" x-model="fromName" placeholder="Your Company" />
+  </div>
+  {{/if}}
+  {{#if (eq integration.type "Mailgun")}}
+  <div class="form-group">
+    <label for="fromEmail">From address</label>
+    <input id="fromEmail" type="email" x-model="fromEmail" placeholder="hello@yourdomain.com" />
+  </div>
+  <div class="form-group">
+    <label for="fromName">From name (optional)</label>
+    <input id="fromName" type="text" x-model="fromName" placeholder="Your Company" />
+  </div>
+  {{/if}}
+
+  <input type="hidden" name="settings" :value="settings" />
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn--primary">Save changes</button>
+    <!-- The enclosing form sets hx-swap="none" so its own submit doesn't
+         touch the DOM; hx-swap is inherited by descendants, so this link
+         must override it back to a real swap or the navigation silently
+         no-ops (URL pushes, but #main never updates). -->
+    <a class="btn btn--ghost" href="/integrations/{{integration.id}}" hx-get="/integrations/{{integration.id}}" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">Cancel</a>
+  </div>
+</form>
