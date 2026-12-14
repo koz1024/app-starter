@@ -26,6 +26,10 @@
 - `src/shared/auth`: `extractToken` and `returnTo` helpers.
 - Shutdown hooks are enabled, so `OnApplicationShutdown` runs on SIGTERM and SIGINT.
 
+- Verification environment: `npm run verify:up` starts a throwaway MySQL container and the compiled app (on ports 3307 and 3999 by default, set `VERIFY_DB_PORT` and `VERIFY_APP_PORT` to change them), never reading `.env`. It applies the migrations in `drizzle/`, or pushes the schema when there are none. `verify:status` and `verify:down` go with it.
+- End-to-end tests with Playwright: `npm run -s e2e` runs `src/modules/*/tests/e2e/*.e2e.ts` against the verification environment. Specs for smoke, web errors, HTMX error feedback and the `cms` module (`000-cms.e2e.ts`, the model spec). Helpers in `src/shared/tests/support/e2e.ts`.
+- `npm run -s test:changed` and `npm run -s test:scoped -- <module>`: quiet unit-test runs for the modules you touched.
+
 ### Changed
 
 - `npm test` also runs tests under `src/shared`.

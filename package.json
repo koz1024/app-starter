@@ -18,7 +18,13 @@
     "scaffold": "tsx scripts/scaffold.ts",
     "check:boundaries": "tsx scripts/checkBoundaries.ts",
     "test": "node --import tsx --test \"src/{modules,shared}/**/tests/**/*.test.ts\"",
-    "test:watch": "node --import tsx --test --watch \"src/{modules,shared}/**/tests/**/*.test.ts\""
+    "test:changed": "tsx scripts/test.ts --changed",
+    "test:scoped": "tsx scripts/test.ts",
+    "test:watch": "node --import tsx --test --watch \"src/{modules,shared}/**/tests/**/*.test.ts\"",
+    "e2e": "tsx scripts/e2e.ts",
+    "verify:up": "tsx scripts/verify.ts up",
+    "verify:down": "tsx scripts/verify.ts down",
+    "verify:status": "tsx scripts/verify.ts status"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
@@ -38,6 +44,7 @@
   "devDependencies": {
     "@nestjs/cli": "^12.0.0",
     "@nestjs/schematics": "^12.0.0",
+    "@playwright/test": "^1.66.0",
     "@swc-node/register": "^1.12.1",
     "@swc/cli": "^0.8.1",
     "@swc/core": "^1.16.1",
