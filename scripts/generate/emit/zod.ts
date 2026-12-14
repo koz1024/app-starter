@@ -45,6 +45,7 @@ function zodExpr(field: FieldIR, kind: ControllerKind): string {
       break;
     }
   }
+  if (field.nullable) expr += '.nullable()';
   return expr;
 }
 
@@ -57,7 +58,7 @@ function buildObjectLiteral(fields: FieldIR[], kind: ControllerKind, allOptional
   const maxNameLen = Math.max(...fields.map((f) => f.name.length));
   const lines = fields.map((f) => {
     let expr = zodExpr(f, kind);
-    if (allOptional || f.default !== undefined) expr += '.optional()';
+    if (allOptional || f.default !== undefined || f.nullable) expr += '.optional()';
     return `  ${(f.name + ':').padEnd(maxNameLen + 1)} ${expr},`;
   });
   return `{\n${lines.join('\n')}\n}`;

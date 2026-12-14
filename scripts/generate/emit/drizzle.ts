@@ -36,7 +36,7 @@ export function emitDrizzleSchema(ir: ModelIR): string {
     const { builder, call } = columnBuilder(field);
     usedBuilders.add(builder);
     let expr = call;
-    expr += '.notNull()';
+    if (!field.nullable) expr += '.notNull()';
     if (field.unique) expr += '.unique()';
     if (field.default !== undefined) expr += `.default(${literal(field.default)})`;
     rows.push({ key: field.name, builders: [builder], expr });

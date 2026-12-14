@@ -1,7 +1,7 @@
 import type { FieldIR, ModelIR } from '../types';
 
 function tsTypeText(field: FieldIR): string {
-  return field.tsType;
+  return field.nullable ? `${field.tsType} | null` : field.tsType;
 }
 
 function createDtoFields(ir: ModelIR): FieldIR[] {
@@ -27,7 +27,7 @@ export function emitDtoInterfaces(ir: ModelIR): { createDecl: string; updateDecl
   const createFields = createDtoFields(ir);
   const updateFields = updateDtoFields(ir);
 
-  const createDecl = `export interface Create${ir.Model}Dto {\n${buildInterfaceBody(createFields, (f) => !f.owner && f.default !== undefined)}\n}`;
+  const createDecl = `export interface Create${ir.Model}Dto {\n${buildInterfaceBody(createFields, (f) => !f.owner && (f.default !== undefined || f.nullable))}\n}`;
   const updateDecl = `export interface Update${ir.Model}Dto {\n${buildInterfaceBody(updateFields, () => true)}\n}`;
 
   return { createDecl, updateDecl };

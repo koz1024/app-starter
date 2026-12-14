@@ -9,6 +9,12 @@ function updateDtoFields(ir: ModelIR): FieldIR[] {
 
 function ctorFieldDefault(field: FieldIR): string {
   if (field.owner) return 'FIXTURE_OWNER_ID';
+  if (field.nullable) return 'null';
+  if (field.default !== undefined) {
+    if (typeof field.default === 'string') return `'${field.default}'`;
+    if (typeof field.default === 'number') return String(field.default);
+    if (typeof field.default === 'boolean') return String(field.default);
+  }
   switch (field.tsType) {
     case 'string':
       return `'sample-${camelToKebab(field.name)}'`;
@@ -21,8 +27,12 @@ function ctorFieldDefault(field: FieldIR): string {
   }
 }
 
+function fieldTypeText(field: FieldIR): string {
+  return field.nullable ? `${field.tsType} | null` : field.tsType;
+}
+
 function ctorParamsTypeBody(ir: ModelIR): string {
-  const lines = ['  id: number;', ...ir.fields.map((f) => `  ${f.name}: ${f.tsType};`), '  createdAt: Date;', '  updatedAt: Date;'];
+  const lines = ['  id: number;', ...ir.fields.map((f) => `  ${f.name}: ${fieldTypeText(f)};`), '  createdAt: Date;', '  updatedAt: Date;'];
   return lines.join('\n');
 }
 
@@ -47,18 +57,22 @@ ${ir.fields.map((f) => `    ${f.name}: ${ctorFieldDefault(f)},`).join('\n')}
   const createDataFields = ir.fields; // the store receives the fully-derived row, including @derive/@owner fields
   const updateFields = updateDtoFields(ir);
 
+  const searchField = ir.searchFields[0];
+  const ownerArg = ir.ownerField ? ', ownerId?: number' : '';
+  const ownedFilter = ir.ownerField
+    ? `ownerId === undefined ? this.${ir.models} : this.${ir.models}.filter((m) => m.${ir.ownerField} === ownerId)`
+    : `this.${ir.models}`;
+
   const findByLookup = ir.lookupField
     ? `
-  async findBy${camelToPascal(ir.lookupField)}(value: string): Promise<${ir.Model} | null> {
-    return this.${ir.models}.find((m) => m.${ir.lookupField}.toString() === value) ?? null;
+  async findBy${camelToPascal(ir.lookupField)}(value: string${ownerArg}): Promise<${ir.Model} | null> {
+    return (${ownedFilter}).find((m) => m.${ir.lookupField}.toString() === value) ?? null;
   }`
     : '';
-
-  const searchField = ir.searchFields[0];
   const searchMethod = searchField
     ? `
-  async searchBy${camelToPascal(searchField)}(query: string): Promise<${ir.Model}[]> {
-    return this.${ir.models}.filter((m) => m.${searchField}.toString().includes(query));
+  async searchBy${camelToPascal(searchField)}(query: string, _limit?: number${ownerArg}): Promise<${ir.Model}[]> {
+    return (${ownedFilter}).filter((m) => m.${searchField}?.toString().includes(query) ?? false);
   }`
     : '';
 
@@ -66,22 +80,23 @@ ${ir.fields.map((f) => `    ${f.name}: ${ctorFieldDefault(f)},`).join('\n')}
 export class Fake${ir.Model}Store {
   ${ir.models}: ${ir.Model}[] = [];
 
-  async findAll(): Promise<${ir.Model}[]> {
-    return this.${ir.models};
+  async findAll(${ir.ownerField ? 'ownerId?: number' : ''}): Promise<${ir.Model}[]> {
+    return ${ownedFilter};
   }
 
-  async findById(id: number): Promise<${ir.Model} | null> {
-    return this.${ir.models}.find((m) => m.id === id) ?? null;
+  async findById(id: number${ownerArg}): Promise<${ir.Model} | null> {
+    return (${ownedFilter}).find((m) => m.id === id) ?? null;
   }
 ${findByLookup}
 
-  async findPaginated(offset: number, limit: number): Promise<{ rows: ${ir.Model}[]; total: number }> {
-    return { rows: this.${ir.models}.slice(offset, offset + limit), total: this.${ir.models}.length };
+  async findPaginated(offset: number, limit: number${ownerArg}): Promise<{ rows: ${ir.Model}[]; total: number }> {
+    const rows = ${ownedFilter};
+    return { rows: rows.slice(offset, offset + limit), total: rows.length };
   }
 ${searchMethod}
 
   async create(data: {
-${createDataFields.map((f) => `    ${f.name}: ${f.tsType};`).join('\n')}
+${createDataFields.map((f) => `    ${f.name}: ${fieldTypeText(f)};`).join('\n')}
   }): Promise<${ir.Model}> {
     const created = make${ir.Model}({ id: this.${ir.models}.length + 1, ...data });
     this.${ir.models}.push(created);
@@ -89,9 +104,9 @@ ${createDataFields.map((f) => `    ${f.name}: ${f.tsType};`).join('\n')}
   }
 
   async update(id: number, data: Partial<{
-${updateFields.map((f) => `    ${f.name}: ${f.tsType};`).join('\n')}
-  }>): Promise<${ir.Model} | null> {
-    const existing = await this.findById(id);
+${updateFields.map((f) => `    ${f.name}: ${fieldTypeText(f)};`).join('\n')}
+  }>${ownerArg}): Promise<${ir.Model} | null> {
+    const existing = await this.findById(id${ir.ownerField ? ', ownerId' : ''});
     if (!existing) return null;
     const updated = make${ir.Model}({
       id: existing.id,
@@ -102,7 +117,9 @@ ${updateFields.map((f) => `      ${f.name}: data.${f.name} ?? ${existingRead(f)}
     return updated;
   }
 
-  async softDelete(id: number): Promise<void> {
+  async softDelete(id: number${ownerArg}): Promise<void> {
+    const existing = await this.findById(id${ir.ownerField ? ', ownerId' : ''});
+    if (!existing) return;
     this.${ir.models} = this.${ir.models}.filter((m) => m.id !== id);
   }
 }`;

@@ -46,7 +46,7 @@ readonly title: string;
 | `@column(name)` | identifier | Explicit column name, overriding the derived snake_case one. Use it to rename a property without a destructive migration. |
 | `@min(n)` / `@max(n)` | number | Zod `.min(n)` / `.max(n)`. For `string`, length bounds; for `number`, value bounds. |
 | `@pattern(re)` | regex source | Zod `.regex(re)`. |
-| `@owner` | — | This field holds the id of the entity's owner. Assigned from `user.sub` on create — never accepted from the request body — and is what the `owner` permission role checks against. |
+| `@owner` | — | This field holds the id of the entity's owner. Assigned from `user.sub` on create — never accepted from the request body. Generated service and store methods take optional `ownerId?`; when it is passed, reads and writes are scoped to that owner (a miss is a 404). Controllers pass `ownerScope(user)` (`undefined` for admins). |
 | `@derive(from, Factory.method)` | source field, factory | The value is computed by calling `Factory.method(dto.<from>)`, never submitted by the client. `Factory` must be a value object or domain model with a static method of that name. |
 | `@input(mode)` | `both` \| `create` \| `update` \| `none` | Where the field may come from the request. Default `both`. `@owner` and `@derive` imply `none`. |
 | `@immutable` | — | Shorthand for `@input(create)`. |
@@ -81,7 +81,19 @@ export class Page { ... }
 
 The API/Web split exists because a Web controller receives form-encoded strings while an API controller receives JSON — see `PageWebController`'s `toBoolean` preprocessor, which also handles the hidden-input trick that makes an unchecked checkbox distinguishable from an absent field.
 
-`float` / `decimal` / `json` / `enum` are not mapped to a column type yet. A model field of one of those shapes is a generator error until support is added.
+`float` / `decimal` / `json` / `enum` are not mapped to a column type yet. A model field of one of those shapes is a generator error until support is added. Model a fixed set of string literals as a plain `string` field with `@pattern`, and a JSON blob as a `@text` field wrapped in a value object that (de)serializes it (see [Value objects](#value-objects)).
+
+### Nullable fields
+
+Append `| null` to a field's type in **both** the class field and the constructor param (identical text in both places, so it isn't mistaken for a value object) to make a column nullable:
+
+```ts
+readonly slug: string | null;
+// ...
+constructor(params: { slug: string | null; /* ... */ }) { ... }
+```
+
+Effects: the Drizzle column omits `.notNull()`; the Zod schema gets `.nullable()` and, like a field with `@default`, becomes `.optional()` in both `Create`/`Update` schemas; `Create<Model>Dto`'s field is optional; the generated fixture defaults the field to `null`. A Web controller receiving `''` for an unset `<select>`/text input is responsible for normalizing that to `null` itself before `safeParse` — the generator doesn't do this, since it isn't visible from the model alone which fields need it. Use `emptyToNull` (create) and `blankToNullIfPresent` (update) from `src/shared/forms/formParse.ts`; without them a blank number input coerces to `0`.
 
 ## Implicit fields
 
@@ -118,7 +130,8 @@ The generator resolves the underlying primitive from the value object's `fromExi
 | Model fields, `@table`, timestamps/soft-delete tags | `infrastructure/schemas/<table>.ts` (Drizzle table + `<Model>Row` / `New<Model>Row` types) — whole file rewritten |
 | Model fields + `@input` rules + `@owner` + `@derive` | `Create<Model>Dto` / `Update<Model>Dto` in `application/services/<Model>Service.ts` — spliced in place |
 | Model fields + `@input` rules + type table above | `Create<Model>Schema` / `Update<Model>Schema` in `infrastructure/controllers/<Model>ApiController.ts` and `<Model>WebController.ts` — spliced in place |
-| Model fields | `tests/fixtures/<Model>.generated.ts` — `make<Model>(overrides)`, `Fake<Model>Store`, `FIXTURE_OWNER_ID` — whole file rewritten |
+| Model fields + `@search` + `@owner` | `<Model>Store.searchBy<Field>` — spliced in place; takes `ownerId?` when the model has `@owner` |
+| Model fields | `tests/fixtures/<Model>.generated.ts` — `make<Model>(overrides)`, `Fake<Model>Store` (also takes `ownerId?` when the model has `@owner`), `FIXTURE_OWNER_ID` — whole file rewritten |
 
 ## File ownership: regenerated vs. once vs. never
 

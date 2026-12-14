@@ -110,10 +110,17 @@ export function parseModelFile(filePath: string): ModelIR {
       primitiveType = ctorEntry.typeText;
     }
 
+    let nullable = false;
+    const nullableMatch = /^(.*\S)\s*\|\s*null$/.exec(primitiveType);
+    if (nullableMatch) {
+      nullable = true;
+      primitiveType = nullableMatch[1];
+    }
+
     if (!PRIMITIVE_TYPES.has(primitiveType as PrimitiveType)) {
       throw new Error(
         `Field "${fieldName}" on "${className}" resolves to unsupported type "${primitiveType}". ` +
-        `Supported primitive types: string, number, boolean, Date.`,
+        `Supported primitive types: string, number, boolean, Date (optionally "| null").`,
       );
     }
 
@@ -139,6 +146,7 @@ export function parseModelFile(filePath: string): ModelIR {
       column: tags.get('column')?.args[0] ?? camelToSnake(fieldName),
       tsType: primitiveType as PrimitiveType,
       valueObject,
+      nullable,
       unique: tags.has('unique'),
       isText: tags.has('text'),
       length: numberArg(tags.get('length')),

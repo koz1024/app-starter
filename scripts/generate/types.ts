@@ -16,6 +16,8 @@ export interface FieldIR {
   tsType: PrimitiveType;
   /** Set when the model field's declared type differs from its constructor param type (e.g. `Slug` vs `string`). */
   valueObject?: string;
+  /** Set when the field's constructor param type is `T | null` — column omits `.notNull()`, and the Zod/DTO/fixture shapes become `T | null`. */
+  nullable: boolean;
   unique: boolean;
   /** `text` column instead of `varchar`. `string` fields only. */
   isText: boolean;

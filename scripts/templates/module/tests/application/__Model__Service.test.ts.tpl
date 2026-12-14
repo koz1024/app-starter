@@ -1,6 +1,6 @@
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { NotFoundException, ForbiddenException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { __Model__Service } from '../../application/services/__Model__Service';
 import { __Model__ } from '../../domain/models/__Model__';
 import type { __Model__Store } from '../../infrastructure/stores/__Model__Store';
@@ -25,26 +25,26 @@ function make__Model__(overrides: Partial<{
 
 const owner: JwtUser = { sub: 42, email: 'owner@example.com', role: 'user' };
 const otherUser: JwtUser = { sub: 99, email: 'other@example.com', role: 'user' };
-const admin: JwtUser = { sub: 1, email: 'admin@example.com', role: 'admin' };
 
 /** Minimal in-memory fake so __Model__Service's business rules can be tested without a database. */
 class Fake__Model__Store {
   __models__: __Model__[] = [];
 
-  async findAll(): Promise<__Model__[]> {
-    return this.__models__;
+  async findAll(ownerId?: number): Promise<__Model__[]> {
+    return this.owned(ownerId);
   }
 
-  async findById(id: number): Promise<__Model__ | null> {
-    return this.__models__.find((m) => m.id === id) ?? null;
+  async findById(id: number, ownerId?: number): Promise<__Model__ | null> {
+    return this.owned(ownerId).find((m) => m.id === id) ?? null;
   }
 
-  async findPaginated(offset: number, limit: number): Promise<{ rows: __Model__[]; total: number }> {
-    return { rows: this.__models__.slice(offset, offset + limit), total: this.__models__.length };
+  async findPaginated(offset: number, limit: number, ownerId?: number): Promise<{ rows: __Model__[]; total: number }> {
+    const rows = this.owned(ownerId);
+    return { rows: rows.slice(offset, offset + limit), total: rows.length };
   }
 
-  async searchByName(query: string): Promise<__Model__[]> {
-    return this.__models__.filter((m) => m.name.includes(query));
+  async searchByName(query: string, _limit?: number, ownerId?: number): Promise<__Model__[]> {
+    return this.owned(ownerId).filter((m) => m.name.includes(query));
   }
 
   async create(data: { name: string; ownerId: number }): Promise<__Model__> {
@@ -53,8 +53,8 @@ class Fake__Model__Store {
     return created;
   }
 
-  async update(id: number, data: Partial<{ name: string }>): Promise<__Model__ | null> {
-    const existing = await this.findById(id);
+  async update(id: number, data: Partial<{ name: string }>, ownerId?: number): Promise<__Model__ | null> {
+    const existing = await this.findById(id, ownerId);
     if (!existing) return null;
     const updated = make__Model__({
       id: existing.id,
@@ -66,8 +66,14 @@ class Fake__Model__Store {
     return updated;
   }
 
-  async softDelete(id: number): Promise<void> {
+  async softDelete(id: number, ownerId?: number): Promise<void> {
+    const existing = await this.findById(id, ownerId);
+    if (!existing) return;
     this.__models__ = this.__models__.filter((m) => m.id !== id);
+  }
+
+  private owned(ownerId?: number): __Model__[] {
+    return ownerId === undefined ? this.__models__ : this.__models__.filter((m) => m.ownerId === ownerId);
   }
 }
 
@@ -97,25 +103,15 @@ describe('__Model__Service', () => {
       store.__models__.push(make__Model__({ id: 5 }));
       assert.equal((await service.findById(5)).id, 5);
     });
-  });
 
-  describe('findEditable', () => {
-    beforeEach(() => {
+    it('returns the __model__ when ownerId matches', async () => {
       store.__models__.push(make__Model__({ id: 5, ownerId: owner.sub }));
+      assert.equal((await service.findById(5, owner.sub)).id, 5);
     });
 
-    it('allows the owner', async () => {
-      const __model__ = await service.findEditable(5, owner);
-      assert.equal(__model__.id, 5);
-    });
-
-    it('allows an admin', async () => {
-      const __model__ = await service.findEditable(5, admin);
-      assert.equal(__model__.id, 5);
-    });
-
-    it('throws ForbiddenException for any other user', async () => {
-      await assert.rejects(() => service.findEditable(5, otherUser), ForbiddenException);
+    it('throws NotFoundException when ownerId does not match', async () => {
+      store.__models__.push(make__Model__({ id: 5, ownerId: owner.sub }));
+      await assert.rejects(() => service.findById(5, otherUser.sub), NotFoundException);
     });
   });
 
@@ -125,12 +121,12 @@ describe('__Model__Service', () => {
     });
 
     it('updates the __model__ for the owner', async () => {
-      const updated = await service.update(5, { name: 'New Name' }, owner);
+      const updated = await service.update(5, { name: 'New Name' }, owner.sub);
       assert.equal(updated.name, 'New Name');
     });
 
-    it('throws ForbiddenException for a non-owner, non-admin user', async () => {
-      await assert.rejects(() => service.update(5, { name: 'New Name' }, otherUser), ForbiddenException);
+    it('throws NotFoundException when ownerId does not match', async () => {
+      await assert.rejects(() => service.update(5, { name: 'New Name' }, otherUser.sub), NotFoundException);
     });
   });
 
@@ -140,23 +136,29 @@ describe('__Model__Service', () => {
     });
 
     it('removes the __model__ for the owner', async () => {
-      await service.delete(5, owner);
+      await service.delete(5, owner.sub);
       assert.equal(await store.findById(5), null);
     });
 
-    it('throws ForbiddenException for a non-owner, non-admin user', async () => {
-      await assert.rejects(() => service.delete(5, otherUser), ForbiddenException);
+    it('throws NotFoundException when ownerId does not match', async () => {
+      await assert.rejects(() => service.delete(5, otherUser.sub), NotFoundException);
     });
   });
 
   describe('search', () => {
     beforeEach(() => {
-      store.__models__.push(make__Model__({ id: 1, name: 'Matching Name' }));
-      store.__models__.push(make__Model__({ id: 2, name: 'Other' }));
+      store.__models__.push(make__Model__({ id: 1, name: 'Matching Name', ownerId: owner.sub }));
+      store.__models__.push(make__Model__({ id: 2, name: 'Matching Other', ownerId: otherUser.sub }));
+      store.__models__.push(make__Model__({ id: 3, name: 'Other', ownerId: owner.sub }));
     });
 
     it('returns __models__ whose name matches the query', async () => {
       const results = await service.search('Matching');
+      assert.equal(results.length, 2);
+    });
+
+    it('scopes results to ownerId when it is passed', async () => {
+      const results = await service.search('Matching', owner.sub);
       assert.equal(results.length, 1);
       assert.equal(results[0].id, 1);
     });
@@ -170,7 +172,7 @@ describe('__Model__Service', () => {
   describe('listPaginated', () => {
     beforeEach(() => {
       for (let i = 1; i <= 25; i++) {
-        store.__models__.push(make__Model__({ id: i }));
+        store.__models__.push(make__Model__({ id: i, ownerId: i <= 12 ? owner.sub : otherUser.sub }));
       }
     });
 
@@ -181,6 +183,13 @@ describe('__Model__Service', () => {
       assert.equal(result.total, 25);
       assert.equal(result.totalPages, 3);
       assert.equal(result.items.length, 10);
+    });
+
+    it('scopes results to ownerId when it is passed', async () => {
+      const result = await service.listPaginated(1, owner.sub);
+      assert.equal(result.total, 12);
+      assert.equal(result.totalPages, 2);
+      assert.ok(result.items.every((m) => m.ownerId === owner.sub));
     });
 
     it('clamps a page number below 1 to page 1', async () => {

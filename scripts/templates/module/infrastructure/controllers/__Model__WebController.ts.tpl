@@ -16,6 +16,7 @@ import { __Model__Service } from '../../application/services/__Model__Service';
 import { __Model__ } from '../../domain/models/__Model__';
 import { Roles } from '../../../../shared/auth/Roles.decorator';
 import { CurrentUser } from '../../../../shared/auth/CurrentUser.decorator';
+import { ownerScope } from '../../../../shared/auth/ownerScope';
 import { RenderX } from '../../../../shared/ui/render-x.interceptor';
 import type { JwtUser } from '../../../../shared/auth/JwtUser';
 
@@ -43,10 +44,10 @@ export class __Model__WebController {
   // -> socket).
 
   @Get()
-  @Roles('all')
+  @Roles('authenticated')
   @RenderX('__moduleDir__/views/__model__List', '__TitlePlural__')
-  async list(@Res() _res: Response, @Query('page') page?: string, @CurrentUser() user?: JwtUser) {
-    const result = await this.__model__Service.listPaginated(parseInt(page ?? '1', 10) || 1);
+  async list(@Res() _res: Response, @CurrentUser() user: JwtUser, @Query('page') page?: string) {
+    const result = await this.__model__Service.listPaginated(parseInt(page ?? '1', 10) || 1, ownerScope(user));
     return {
       __models__: result.items.map((m) => ({ ...m.toJSON(), canEdit: canEdit__Model__(user, m) })),
       pagination: {
@@ -69,11 +70,11 @@ export class __Model__WebController {
   }
 
   @Get('search')
-  @Roles('all')
+  @Roles('authenticated')
   @RenderX('__moduleDir__/views/__model__List', 'Search __TitlePlural__')
-  async search(@Res() _res: Response, @Query('q') q?: string, @CurrentUser() user?: JwtUser) {
+  async search(@Res() _res: Response, @CurrentUser() user: JwtUser, @Query('q') q?: string) {
     const query = (q ?? '').trim();
-    const results = await this.__model__Service.search(query);
+    const results = await this.__model__Service.search(query, ownerScope(user));
     return {
       __models__: results.map((m) => ({ ...m.toJSON(), canEdit: canEdit__Model__(user, m) })),
       pagination: null,
@@ -82,18 +83,18 @@ export class __Model__WebController {
   }
 
   @Get(':id')
-  @Roles('all')
+  @Roles('owner')
   @RenderX('__moduleDir__/views/__model__Detail', '${__model__.name}')
-  async detail(@Res() _res: Response, @Param('id', ParseIntPipe) id: number, @CurrentUser() user?: JwtUser) {
-    const __model__ = await this.__model__Service.findById(id);
+  async detail(@Res() _res: Response, @Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtUser) {
+    const __model__ = await this.__model__Service.findById(id, ownerScope(user));
     return { __model__: __model__.toJSON(), canEdit: canEdit__Model__(user, __model__) };
   }
 
   @Get(':id/edit')
-  @Roles('owner', 'admin')
+  @Roles('owner')
   @RenderX('__moduleDir__/views/__model__Edit', 'Edit – ${__model__.name}')
   async editForm(@Res() _res: Response, @Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtUser) {
-    const __model__ = await this.__model__Service.findEditable(id, user);
+    const __model__ = await this.__model__Service.findById(id, ownerScope(user));
     return { __model__: __model__.toJSON() };
   }
 
@@ -110,21 +111,21 @@ export class __Model__WebController {
   }
 
   @Put(':id')
-  @Roles('owner', 'admin')
+  @Roles('owner')
   async update(@Param('id', ParseIntPipe) id: number, @Body() body: unknown, @CurrentUser() user: JwtUser, @Res() res: Response) {
     const parsed = Update__Model__Schema.safeParse(body);
     if (!parsed.success) {
       return res.status(422).json({ errors: parsed.error.flatten().fieldErrors });
     }
-    const updated = await this.__model__Service.update(id, parsed.data, user);
+    const updated = await this.__model__Service.update(id, parsed.data, ownerScope(user));
     res.setHeader('HX-Location', JSON.stringify({ path: `/__routePrefix__/${updated.id}`, target: '#main', swap: 'innerHTML' }));
     return res.status(200).send('');
   }
 
   @Delete(':id')
-  @Roles('owner', 'admin')
+  @Roles('owner')
   async delete(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtUser, @Res() res: Response) {
-    await this.__model__Service.delete(id, user);
+    await this.__model__Service.delete(id, ownerScope(user));
     // Deliberately 200 + empty body, not 204: htmx does not swap content
     // for 204 responses by default, which would leave the deleted card's
     // element in the DOM instead of removing it via hx-swap="outerHTML".

@@ -122,8 +122,10 @@ Two modules exist today: `auth` (users, JWT login/register) and `cms` (a `Page` 
   - token present but wrong role → `403 Forbidden`
   - `all` → anyone, including anonymous
   - `authenticated` → any logged-in user
-  - `owner` → entity owner (checked in the service)
+  - `owner` → any authenticated user at the guard; the real ownership check is the optional `ownerId` argument on generated service/store methods (see below)
   - any other string → must match `user.role` from the JWT (e.g. `admin`)
+
+Generated CRUD (from `scaffold module` / `scaffold generate`) threads an optional `ownerId` through controller → service → store. When it is passed, list/search are filtered to that owner and get/update/delete 404 if the row is not theirs; omit it for unscoped access. Controllers pass `ownerScope(user)` (`src/shared/auth/ownerScope.ts`) — `undefined` for admins so they see every row, `user.sub` for everyone else. A model without `@owner` does not get the argument.
 
 ## Rendering model (SSR + HTMX from one template)
 
@@ -158,7 +160,7 @@ Run the scaffolding script instead of boilderplainting or copying `src/modules/c
 npm run scaffold module product      # or blogPost / blog-post / blog_post
 ```
 
-This generates a complete, working module at `src/modules/<name>/` — domain model, Drizzle schema, store, service, API + Web controllers, all four `.hbs` views (`list`, `detail`, `new`, `edit`), and tests — mirroring the layer wiring of `src/modules/cms` (pagination, search, soft delete, `@RenderX`, `@Roles`) but with a minimal `name` field instead of `cms`'s `slug`/`title`/`content`/`published`. It also registers the new module in `src/AppModule.ts` automatically.
+This generates a complete, working module at `src/modules/<name>/` — domain model, Drizzle schema, store, service, API + Web controllers, all four `.hbs` views (`list`, `detail`, `new`, `edit`), and tests — with pagination, search, soft delete, `@RenderX`, `@Roles`, and owner-scoped CRUD (`ownerId?` on service/store methods, `ownerScope(user)` from the controllers). The placeholder model has a `name` field plus `@owner` `ownerId`. It also registers the new module in `src/AppModule.ts` automatically.
 
 Flags: `--force` to overwrite an existing module folder, `--no-register` to skip the `AppModule.ts` edit.
 
@@ -178,7 +180,8 @@ The templates the script renders from live in `scripts/templates/module/` (`.tpl
 - `infrastructure/schemas/<table>.ts` — the whole Drizzle table file is rewritten.
 - `Create<Model>Schema` / `Update<Model>Schema` in both `<Model>ApiController.ts` and `<Model>WebController.ts` — replaced in place.
 - `Create<Model>Dto` / `Update<Model>Dto` in `<Model>Service.ts` — replaced in place.
-- `tests/fixtures/<Model>.generated.ts` — a `make<Model>` factory and `Fake<Model>Store`, rewritten in full.
+- `tests/fixtures/<Model>.generated.ts` — a `make<Model>` factory and `Fake<Model>Store`, rewritten in full. When the model has `@owner`, the fake's query methods take `ownerId?` like the real store.
+- `<Model>Store.searchBy<Field>` — spliced in place; takes `ownerId?` when the model has `@owner`.
 
 If a model doesn't have a controller, service, store or view yet, `generate` creates them from `scripts/templates/module/` first, then splices in the model's fields.
 

@@ -20,11 +20,19 @@ ${fieldLines}${timestampLines}
 export function emitSearchByMethod(ir: ModelIR): string {
   const field = ir.searchFields[0];
   const methodName = `searchBy${camelToPascal(field)}`;
-  return `async ${methodName}(query: string, limit: number): Promise<${ir.Model}[]> {
+  const ownerArg = ir.ownerField ? ', ownerId?: number' : '';
+  const likeClause = `like(${ir.table}.${field}, \`%\${query}%\`)`;
+  const where = ir.ownerField
+    ? `const where = ownerId === undefined
+      ? and(isNull(${ir.table}.deletedAt), ${likeClause})
+      : and(isNull(${ir.table}.deletedAt), ${likeClause}, eq(${ir.table}.${ir.ownerField}, ownerId));`
+    : `const where = and(isNull(${ir.table}.deletedAt), ${likeClause});`;
+  return `async ${methodName}(query: string, limit: number${ownerArg}): Promise<${ir.Model}[]> {
+    ${where}
     const rows = await this.db
       .select()
       .from(${ir.table})
-      .where(and(isNull(${ir.table}.deletedAt), like(${ir.table}.${field}, \`%\${query}%\`)))
+      .where(where)
       .orderBy(${ir.table}.createdAt)
       .limit(limit);
     return rows.map((r) => this.toModel(r));

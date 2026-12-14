@@ -10,6 +10,9 @@ const IRREGULAR_PLURALS: Record<string, string> = {
   child: 'children',
   man: 'men',
   woman: 'women',
+  // The general `(s|x|z|ch|sh)$` rule below would otherwise turn "quiz"
+  // into "quizes" (single z) instead of "quizzes".
+  quiz: 'quizzes',
 };
 
 export function pluralize(word: string): string {

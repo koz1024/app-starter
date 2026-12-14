@@ -1,6 +1,8 @@
 export class __Model__ {
   readonly id: number;
+  /** @min(1) @length(255) @search */
   readonly name: string;
+  /** @owner @references(auth.User.id) */
   readonly ownerId: number;
   readonly createdAt: Date;
   readonly updatedAt: Date;
