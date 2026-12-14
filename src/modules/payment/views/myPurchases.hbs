@@ -1,0 +1,43 @@
+<div class="page-header">
+  <h1>My purchases</h1>
+</div>
+
+{{#if checkoutSucceeded}}<div class="flash flash--success" role="status">Thank you! Your payment is being confirmed; it shows up here once it is.</div>{{/if}}
+{{#if checkoutCancelled}}<div class="flash flash--info" role="status">The checkout was cancelled. Nothing was charged.</div>{{/if}}
+
+{{#if purchases.length}}
+<ul class="item-list">
+  {{#each purchases}}
+  <li id="purchase-{{purchaseId}}">
+    <strong>{{productName}}</strong>
+    <span class="muted">{{date purchasedAt}} · {{amount}} {{currencyCode}}{{#if billingLabel}} · {{billingLabel}}{{/if}}</span>
+    {{#if subscription}}
+    <span class="badge badge--plain">
+      {{subscription.status}}
+      {{#if subscription.endedAt}}· ended {{date subscription.endedAt}}
+      {{else if subscription.cancelAtPeriodEnd}}· ends {{date subscription.currentPeriodEnd}}
+      {{else if subscription.currentPeriodEnd}}· renews {{date subscription.currentPeriodEnd}}{{/if}}
+    </span>
+    {{#if canCancel}}
+    <form id="cancel-subscription-{{subscription.id}}" class="form--inline" hx-post="/purchases/subscriptions/{{subscription.id}}/cancel" hx-swap="none" hx-confirm="Cancel this subscription at the end of the period?">
+      <button type="submit" class="btn btn--ghost btn--sm">Cancel subscription</button>
+      <p class="form-error" data-error-for="form"></p>
+    </form>
+    {{/if}}
+    {{#if canResume}}
+    <form id="resume-subscription-{{subscription.id}}" class="form--inline" hx-post="/purchases/subscriptions/{{subscription.id}}/resume" hx-swap="none" hx-confirm="Keep this subscription?">
+      <button type="submit" class="btn btn--ghost btn--sm">Resume subscription</button>
+      <p class="form-error" data-error-for="form"></p>
+    </form>
+    {{/if}}
+    {{/if}}
+  </li>
+  {{/each}}
+</ul>
+
+<p style="margin-top:1.5rem">
+  {{#each sellers}}<a class="btn btn--ghost btn--sm" href="/purchases/billing/{{this}}">Manage billing{{#if @root.sellers.[1]}} (seller #{{this}}){{/if}}</a> {{/each}}
+</p>
+{{else}}
+<p class="muted">No purchases yet.</p>
+{{/if}}

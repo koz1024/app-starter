@@ -8,7 +8,10 @@ import path from 'path';
 import { existsSync } from 'fs';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    // The payment webhook verifies Stripe's signature over the exact bytes it received.
+    rawBody: true,
+  });
 
   // Lets OnApplicationShutdown hooks run on SIGTERM/SIGINT, so providers that hold
   // resources (a browser, a worker draining in-flight jobs) close them cleanly

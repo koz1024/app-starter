@@ -1,0 +1,81 @@
+<div class="page-header">
+  <h1>Charges</h1>
+</div>
+
+<form class="form form--inline" id="charge-filters" hx-get="/charges" hx-target="#main" hx-push-url="true">
+  <div class="form-group">
+    <label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="">Any</option>
+      <option value="pending" {{#if (eq filters.status "pending")}}selected{{/if}}>Pending</option>
+      <option value="paid" {{#if (eq filters.status "paid")}}selected{{/if}}>Paid</option>
+      <option value="failed" {{#if (eq filters.status "failed")}}selected{{/if}}>Failed</option>
+      <option value="canceled" {{#if (eq filters.status "canceled")}}selected{{/if}}>Canceled</option>
+      <option value="refunded" {{#if (eq filters.status "refunded")}}selected{{/if}}>Refunded</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="email">Payer email</label>
+    <input id="email" type="search" name="email" value="{{filters.email}}" placeholder="name@example.com">
+  </div>
+  <div class="form-group">
+    <label for="from">From</label>
+    <input id="from" type="date" name="from" value="{{filters.from}}">
+  </div>
+  <div class="form-group">
+    <label for="to">To</label>
+    <input id="to" type="date" name="to" value="{{filters.to}}">
+  </div>
+  <button type="submit" class="btn btn--ghost btn--sm">Filter</button>
+  <a class="btn btn--ghost btn--sm" href="/charges" hx-get="/charges" hx-target="#main" hx-push-url="true">Clear</a>
+</form>
+
+{{#if charges.length}}
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Charge</th>
+        <th>Date</th>
+        <th>Payer</th>
+        <th>Products</th>
+        <th>Amount</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each charges}}
+      <tr id="charge-{{id}}">
+        <td><a class="table__primary" href="/charges/{{id}}" hx-get="/charges/{{id}}" hx-target="#main" hx-push-url="true">#{{id}}</a></td>
+        <td class="table__muted">{{date createdAt}}</td>
+        <td>{{#if email}}{{email}}{{else}}<span class="table__muted">—</span>{{/if}}</td>
+        <td>{{#if products}}{{products}}{{else}}<span class="table__muted">—</span>{{/if}}</td>
+        <td>{{amount}} {{currencyCode}}</td>
+        <td>
+          <span class="badge badge--gray badge--plain">{{status}}</span>
+          {{#if (eq refundState "partial")}}<span class="badge badge--accent badge--plain">partially refunded</span>{{/if}}
+          {{#if (eq refundState "full")}}<span class="badge badge--accent badge--plain">refunded</span>{{/if}}
+          {{#if (eq kind "off_session")}}<span class="badge badge--gray badge--plain">one-click</span>{{/if}}
+        </td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+</div>
+
+<div class="pagination">
+  {{#if pagination.hasPrev}}
+  <a class="btn btn--ghost btn--sm" href="/charges?{{pagination.query}}page={{pagination.prevPage}}" hx-get="/charges?{{pagination.query}}page={{pagination.prevPage}}" hx-target="#main" hx-push-url="true">&larr; Prev</a>
+  {{/if}}
+  <span class="pagination__info">Page {{pagination.page}} of {{pagination.totalPages}}</span>
+  {{#if pagination.hasNext}}
+  <a class="btn btn--ghost btn--sm" href="/charges?{{pagination.query}}page={{pagination.nextPage}}" hx-get="/charges?{{pagination.query}}page={{pagination.nextPage}}" hx-target="#main" hx-push-url="true">Next &rarr;</a>
+  {{/if}}
+</div>
+{{else}}
+<div class="empty-state">
+  <div class="empty-state__icon"><i data-lucide="receipt"></i></div>
+  <p class="empty-state__title">No charges match</p>
+  <p>Charges appear here when a payer pays.</p>
+</div>
+{{/if}}

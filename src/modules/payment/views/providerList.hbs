@@ -1,0 +1,85 @@
+<div class="page-header">
+  <h1>Providers</h1>
+  {{#if user}}
+  <a class="btn btn--primary" href="/providers/new" hx-get="/providers/new" hx-target="#main" hx-push-url="true"><i data-lucide="plus"></i>New Provider</a>
+  {{/if}}
+</div>
+
+<form class="page-search" hx-get="/providers/search" hx-target="#main" hx-push-url="true">
+  <input
+    type="search"
+    name="q"
+    placeholder="Search by name… (3+ characters)"
+    value="{{query}}"
+    hx-get="/providers/search"
+    hx-trigger="keyup[target.value.length >= 3] changed delay:300ms, search"
+    hx-target="#main"
+    hx-push-url="true"
+  >
+  <button type="submit" class="btn btn--ghost btn--sm">Search</button>
+  {{#if query}}
+  <a class="btn btn--ghost btn--sm" href="/providers" hx-get="/providers" hx-target="#main" hx-push-url="true">Clear</a>
+  {{/if}}
+</form>
+
+{{#if providers.length}}
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Type</th>
+        <th>Updated</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each providers}}
+      <tr id="provider-{{id}}">
+        <td><a class="table__primary" href="/providers/{{id}}" hx-get="/providers/{{id}}" hx-target="#main" hx-push-url="true">{{name}}</a></td>
+        <td><span class="badge badge--gray badge--plain">{{type}}</span></td>
+        <td class="table__muted">{{date updatedAt}}</td>
+        <td class="table__actions">
+          {{#if canEdit}}
+          <a class="btn btn--ghost btn--sm" href="/providers/{{id}}/edit" hx-get="/providers/{{id}}/edit" hx-target="#main" hx-push-url="true"><i data-lucide="pencil"></i>Edit</a>
+          <button
+            class="btn btn--danger btn--sm"
+            hx-delete="/providers/{{id}}"
+            hx-confirm="Delete this provider?"
+            hx-target="#provider-{{id}}"
+            hx-swap="outerHTML"
+            hx-push-url="false"
+          ><i data-lucide="trash-2"></i>Delete</button>
+          {{/if}}
+        </td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+</div>
+
+{{#if pagination}}
+<div class="pagination">
+  {{#if pagination.hasPrev}}
+  <a class="btn btn--ghost btn--sm" href="/providers?page={{pagination.prevPage}}" hx-get="/providers?page={{pagination.prevPage}}" hx-target="#main" hx-push-url="true">&larr; Prev</a>
+  {{/if}}
+  <span class="pagination__info">Page {{pagination.page}} of {{pagination.totalPages}}</span>
+  {{#if pagination.hasNext}}
+  <a class="btn btn--ghost btn--sm" href="/providers?page={{pagination.nextPage}}" hx-get="/providers?page={{pagination.nextPage}}" hx-target="#main" hx-push-url="true">Next &rarr;</a>
+  {{/if}}
+</div>
+{{/if}}
+{{else}}
+<div class="empty-state">
+  <div class="empty-state__icon"><i data-lucide="credit-card"></i></div>
+  {{#if query}}
+  <p class="empty-state__title">No providers match “{{query}}”</p>
+  <p>Try a different search term.</p>
+  {{else}}
+  <p class="empty-state__title">No providers yet</p>
+  {{#if user}}
+  <a class="btn btn--primary" href="/providers/new" hx-get="/providers/new" hx-target="#main" hx-push-url="true"><i data-lucide="plus"></i>Create the first one</a>
+  {{/if}}
+  {{/if}}
+</div>
+{{/if}}

@@ -1,0 +1,33 @@
+<div class="detail-header">
+  <h1>{{product.name}}</h1>
+  <p class="detail-meta">
+    Last updated {{date product.updatedAt}}
+  </p>
+</div>
+
+<dl class="meta-grid">
+  <dt>Key</dt><dd><code>{{product.key}}</code></dd>
+  <dt>Description</dt><dd>{{#if product.description}}{{product.description}}{{else}}—{{/if}}</dd>
+  <dt>Prices</dt>
+  <dd>
+    {{#if prices.length}}
+    <ul>
+      {{#each prices}}
+      <li><a href="/prices/{{id}}" hx-get="/prices/{{id}}" hx-target="#main" hx-push-url="true">{{label}}</a></li>
+      {{/each}}
+    </ul>
+    {{else}}
+    —
+    {{/if}}
+  </dd>
+</dl>
+
+{{#if canEdit}}
+<form class="toolbar" hx-delete="/products/{{product.id}}" hx-swap="none" hx-confirm="Delete this product?">
+  <a class="btn btn--ghost btn--sm" href="/products/{{product.id}}/edit" hx-get="/products/{{product.id}}/edit" hx-target="#main" hx-swap="innerHTML" hx-push-url="true"><i data-lucide="pencil"></i>Edit</a>
+  <button type="submit" class="btn btn--danger btn--sm"><i data-lucide="trash-2"></i>Delete</button>
+  <p class="form-error" data-error-for="form"></p>
+</form>
+{{/if}}
+
+<p style="margin-top:2rem"><a href="/products" hx-get="/products" hx-target="#main" hx-push-url="true">&larr; Back to Products</a></p>

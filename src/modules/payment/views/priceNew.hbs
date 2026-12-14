@@ -1,0 +1,119 @@
+<div class="page-header">
+  <h1>New Price</h1>
+</div>
+
+<form class="form" hx-post="/prices" hx-swap="none" x-data="{ pricingType: 'REGULAR', billing: 'one', interval: '', count: '', trial: '' }">
+  <p class="form-error" data-error-for="form"></p>
+
+  <div class="form-group">
+    <label for="productId">Product</label>
+    <select id="productId" name="productId" required>
+      <option value="">Select product…</option>
+      {{#each products}}
+      <option value="{{id}}">{{label}}</option>
+      {{/each}}
+    </select>
+    <p class="form-hint">What the buyer gets. No products yet? <a href="/products/new" hx-get="/products/new" hx-target="#main" hx-push-url="true">Create one</a>.</p>
+    <p class="form-error" data-error-for="productId"></p>
+  </div>
+
+  <div class="form-group">
+    <label for="providerId">Provider</label>
+    <select id="providerId" name="providerId" required>
+      <option value="">Select provider…</option>
+      {{#each providers}}
+      <option value="{{id}}">{{label}}</option>
+      {{/each}}
+    </select>
+    <p class="form-hint">No providers yet? <a href="/providers/new" hx-get="/providers/new" hx-target="#main" hx-push-url="true">Create one</a>.</p>
+    <p class="form-error" data-error-for="providerId"></p>
+  </div>
+
+  <div class="form-group">
+    <label for="pricingType">Pricing type</label>
+    <select id="pricingType" name="pricingType" x-model="pricingType">
+      <option value="REGULAR">Regular</option>
+      <option value="COUNTDOWN">Countdown</option>
+      <option value="EXPIRING">Expiring</option>
+    </select>
+    <p class="form-error" data-error-for="pricingType"></p>
+  </div>
+
+  <div class="form-group">
+    <label for="currentPrice">Current price</label>
+    <input id="currentPrice" type="text" name="currentPrice" required placeholder="9.99" />
+    <p class="form-error" data-error-for="currentPrice"></p>
+  </div>
+
+  <div class="form-group">
+    <label for="regularPrice">Regular price</label>
+    <input id="regularPrice" type="text" name="regularPrice" required placeholder="19.99" />
+    <p class="form-hint">Used when type is Regular, or after countdown/expiry lapses.</p>
+    <p class="form-error" data-error-for="regularPrice"></p>
+  </div>
+
+  <div class="form-group">
+    <label for="oldPrice">Old price (strike-through, optional)</label>
+    <input id="oldPrice" type="text" name="oldPrice" placeholder="29.99" />
+    <p class="form-error" data-error-for="oldPrice"></p>
+  </div>
+
+  <div class="form-group" x-show="pricingType === 'EXPIRING'">
+    <label for="expiresAt">Expires at</label>
+    <input id="expiresAt" type="datetime-local" name="expiresAt" />
+    <p class="form-error" data-error-for="expiresAt"></p>
+  </div>
+
+  <div class="form-group" x-show="pricingType === 'COUNTDOWN'">
+    <label for="countdownSeconds">Countdown seconds</label>
+    <input id="countdownSeconds" type="number" name="countdownSeconds" min="1" />
+    <p class="form-error" data-error-for="countdownSeconds"></p>
+  </div>
+
+  <div class="form-group">
+    <label for="billing">Billing</label>
+    <select id="billing" x-model="billing" @change="if (billing === 'one') { interval = ''; count = ''; trial = ''; } else if (interval === '') { interval = 'month'; count = '1'; }">
+      <option value="one">One-time</option>
+      <option value="recurring">Recurring</option>
+    </select>
+  </div>
+
+  <div class="form-group" x-show="billing === 'recurring'">
+    <label for="billingIntervalCount">Every</label>
+    <input id="billingIntervalCount" type="number" name="billingIntervalCount" min="1" x-model="count" />
+    <select id="billingInterval" name="billingInterval" x-model="interval">
+      <option value="">—</option>
+      <option value="day">day(s)</option>
+      <option value="week">week(s)</option>
+      <option value="month">month(s)</option>
+      <option value="year">year(s)</option>
+    </select>
+    <p class="form-hint">At most 3 years.</p>
+    <p class="form-error" data-error-for="billingIntervalCount"></p>
+    <p class="form-error" data-error-for="billingInterval"></p>
+  </div>
+
+  <div class="form-group" x-show="billing === 'recurring'">
+    <label for="trialDays">Free trial days (optional)</label>
+    <input id="trialDays" type="number" name="trialDays" min="1" max="730" x-model="trial" />
+    <p class="form-hint">1–730. Not for countdown or expiring prices.</p>
+    <p class="form-error" data-error-for="trialDays"></p>
+  </div>
+
+  <div class="form-group">
+    <label for="currencyCode">Currency code</label>
+    <input id="currencyCode" type="text" name="currencyCode" required maxlength="3" placeholder="USD" />
+    <p class="form-error" data-error-for="currencyCode"></p>
+  </div>
+
+  <div class="form-group">
+    <label for="currencySymbol">Currency symbol</label>
+    <input id="currencySymbol" type="text" name="currencySymbol" required maxlength="16" placeholder="$" />
+    <p class="form-error" data-error-for="currencySymbol"></p>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn--primary">Create price</button>
+    <a class="btn btn--ghost" href="/prices" hx-get="/prices" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">Cancel</a>
+  </div>
+</form>

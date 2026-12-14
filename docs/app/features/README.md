@@ -20,5 +20,6 @@ Each doc has a `**Status:**` line under its title, and the table below mirrors i
 | --- | --- | --- | --- | --- |
 | 000 | [Pages (cms)](000-cms.md) | DONE | `cms` | — |
 | 001 | [Integrations (LLM and email providers)](001-integration.md) | DONE | `integration` | — |
+| 002 | [Payments (Stripe)](002-payment.md) | DONE | `payment`, `auth` | — |
 
 "Depends on" lists feature numbers (`003`), with a short reason in parentheses when only part of that feature is needed (`000 (page slugs)`).

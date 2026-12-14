@@ -1,0 +1,79 @@
+<div class="page-header">
+  <h1>Prices</h1>
+  {{#if user}}
+  <a class="btn btn--primary" href="/prices/new" hx-get="/prices/new" hx-target="#main" hx-push-url="true"><i data-lucide="plus"></i>New Price</a>
+  {{/if}}
+</div>
+
+<form class="page-search" hx-get="/prices/search" hx-target="#main" hx-push-url="true">
+  <input
+    type="search"
+    name="q"
+    placeholder="Search by currency code… (3+ characters)"
+    value="{{query}}"
+    hx-get="/prices/search"
+    hx-trigger="keyup[target.value.length >= 3] changed delay:300ms, search"
+    hx-target="#main"
+    hx-push-url="true"
+  >
+  <button type="submit" class="btn btn--ghost btn--sm">Search</button>
+  {{#if query}}
+  <a class="btn btn--ghost btn--sm" href="/prices" hx-get="/prices" hx-target="#main" hx-push-url="true">Clear</a>
+  {{/if}}
+</form>
+
+{{#if prices.length}}
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Label</th>
+        <th>Product</th>
+        <th>Type</th>
+        <th>Updated</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each prices}}
+      <tr id="price-{{id}}">
+        <td><a class="table__primary" href="/prices/{{id}}" hx-get="/prices/{{id}}" hx-target="#main" hx-push-url="true">{{label}}</a></td>
+        <td>{{#if productName}}{{productName}}{{else}}<span class="table__muted">—</span>{{/if}}</td>
+        <td><span class="badge badge--gray badge--plain">{{pricingType}}</span></td>
+        <td class="table__muted">{{date updatedAt}}</td>
+        <td class="table__actions">
+          {{#if canEdit}}
+          <a class="btn btn--ghost btn--sm" href="/prices/{{id}}/edit" hx-get="/prices/{{id}}/edit" hx-target="#main" hx-push-url="true"><i data-lucide="pencil"></i>Edit</a>
+          {{/if}}
+        </td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+</div>
+
+{{#if pagination}}
+<div class="pagination">
+  {{#if pagination.hasPrev}}
+  <a class="btn btn--ghost btn--sm" href="/prices?page={{pagination.prevPage}}" hx-get="/prices?page={{pagination.prevPage}}" hx-target="#main" hx-push-url="true">&larr; Prev</a>
+  {{/if}}
+  <span class="pagination__info">Page {{pagination.page}} of {{pagination.totalPages}}</span>
+  {{#if pagination.hasNext}}
+  <a class="btn btn--ghost btn--sm" href="/prices?page={{pagination.nextPage}}" hx-get="/prices?page={{pagination.nextPage}}" hx-target="#main" hx-push-url="true">Next &rarr;</a>
+  {{/if}}
+</div>
+{{/if}}
+{{else}}
+<div class="empty-state">
+  <div class="empty-state__icon"><i data-lucide="tag"></i></div>
+  {{#if query}}
+  <p class="empty-state__title">No prices match “{{query}}”</p>
+  <p>Try a different search term.</p>
+  {{else}}
+  <p class="empty-state__title">No prices yet</p>
+  {{#if user}}
+  <a class="btn btn--primary" href="/prices/new" hx-get="/prices/new" hx-target="#main" hx-push-url="true"><i data-lucide="plus"></i>Create the first one</a>
+  {{/if}}
+  {{/if}}
+</div>
+{{/if}}

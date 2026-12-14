@@ -1,0 +1,63 @@
+<div class="page-header">
+  <h1>Products</h1>
+  {{#if user}}
+  <a class="btn btn--primary" href="/products/new" hx-get="/products/new" hx-target="#main" hx-push-url="true">+ New Product</a>
+  {{/if}}
+</div>
+
+<form class="page-search" hx-get="/products/search" hx-target="#main" hx-push-url="true">
+  <input
+    type="search"
+    name="q"
+    placeholder="Search by name… (3+ characters)"
+    value="{{query}}"
+    hx-get="/products/search"
+    hx-trigger="keyup[target.value.length >= 3] changed delay:300ms, search"
+    hx-target="#main"
+    hx-push-url="true"
+  >
+  <button type="submit" class="btn btn--ghost btn--sm">Search</button>
+  {{#if query}}
+  <a class="btn btn--ghost btn--sm" href="/products" hx-get="/products" hx-target="#main" hx-push-url="true">Clear</a>
+  {{/if}}
+</form>
+
+{{#if products.length}}
+<div class="card-list">
+  {{#each products}}
+  <div class="card" id="product-{{id}}">
+    <div class="card__title">
+      <a href="/products/{{id}}" hx-get="/products/{{id}}" hx-target="#main" hx-push-url="true">{{name}}</a>
+    </div>
+    <div class="card__meta">
+      <code>{{key}}</code> · Updated {{date updatedAt}}
+    </div>
+    {{#if canEdit}}
+    <div class="card__actions">
+      <a class="btn btn--ghost btn--sm" href="/products/{{id}}/edit" hx-get="/products/{{id}}/edit" hx-target="#main" hx-push-url="true">Edit</a>
+    </div>
+    {{/if}}
+  </div>
+  {{/each}}
+</div>
+
+{{#if pagination}}
+<div class="pagination">
+  {{#if pagination.hasPrev}}
+  <a class="btn btn--ghost btn--sm" href="/products?page={{pagination.prevPage}}" hx-get="/products?page={{pagination.prevPage}}" hx-target="#main" hx-push-url="true">&larr; Prev</a>
+  {{/if}}
+  <span class="pagination__info">Page {{pagination.page}} of {{pagination.totalPages}}</span>
+  {{#if pagination.hasNext}}
+  <a class="btn btn--ghost btn--sm" href="/products?page={{pagination.nextPage}}" hx-get="/products?page={{pagination.nextPage}}" hx-target="#main" hx-push-url="true">Next &rarr;</a>
+  {{/if}}
+</div>
+{{/if}}
+{{else}}
+<p style="color:#94a3b8">
+  {{#if query}}
+  No products match “{{query}}”.
+  {{else}}
+  No products yet.{{#if user}} <a href="/products/new" hx-get="/products/new" hx-target="#main" hx-push-url="true">Create the first one.</a>{{/if}}
+  {{/if}}
+</p>
+{{/if}}

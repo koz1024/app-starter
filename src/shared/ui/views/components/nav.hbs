@@ -22,9 +22,21 @@
       </ul>
     </details>
 
+    <details class="nav-section" data-section="payments">
+      <summary>Payments</summary>
+      <ul>
+        <li><a class="nav-link" href="/products" hx-get="/products" hx-target="#main" hx-push-url="true"><i data-lucide="package"></i>Products</a></li>
+        <li><a class="nav-link" href="/prices" hx-get="/prices" hx-target="#main" hx-push-url="true"><i data-lucide="tag"></i>Prices</a></li>
+        <li><a class="nav-link" href="/charges" hx-get="/charges" hx-target="#main" hx-push-url="true"><i data-lucide="receipt"></i>Charges</a></li>
+        <li><a class="nav-link" href="/subscriptions" hx-get="/subscriptions" hx-target="#main" hx-push-url="true"><i data-lucide="repeat"></i>Subscriptions</a></li>
+        <li><a class="nav-link" href="/purchases" hx-get="/purchases" hx-target="#main" hx-push-url="true"><i data-lucide="shopping-bag"></i>My purchases</a></li>
+      </ul>
+    </details>
+
     <details class="nav-section" data-section="settings">
       <summary>Settings</summary>
       <ul>
+        <li><a class="nav-link" href="/providers" hx-get="/providers" hx-target="#main" hx-push-url="true"><i data-lucide="credit-card"></i>Payment providers</a></li>
         <li><a class="nav-link" href="/integrations/email" hx-get="/integrations/email" hx-target="#main" hx-push-url="true"><i data-lucide="mail"></i>Email provider</a></li>
         <li><a class="nav-link" href="/integrations/llm" hx-get="/integrations/llm" hx-target="#main" hx-push-url="true"><i data-lucide="sparkles"></i>LLM provider</a></li>
       </ul>

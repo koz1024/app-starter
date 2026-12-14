@@ -1,0 +1,55 @@
+<div class="detail-header">
+  <h1>Subscription #{{subscription.id}}</h1>
+  <p class="detail-meta">
+    <span class="badge badge--gray badge--plain">{{subscription.status}}</span>
+    {{#if subscription.cancelAtPeriodEnd}}<span class="badge badge--accent badge--plain">cancels at period end</span>{{/if}}
+    · Created {{date subscription.createdAt}}
+  </p>
+</div>
+
+<dl class="meta-grid">
+  <dt>Payer</dt><dd>{{#if email}}{{email}}{{else}}#{{subscription.payerId}}{{/if}}</dd>
+  <dt>Product</dt><dd>{{productName}}</dd>
+  <dt>Current period ends</dt><dd>{{#if subscription.currentPeriodEnd}}{{date subscription.currentPeriodEnd}}{{else}}—{{/if}}</dd>
+  <dt>Cancel requested</dt><dd>{{#if subscription.canceledAt}}{{date subscription.canceledAt}}{{else}}—{{/if}}</dd>
+  <dt>Ended</dt><dd>{{#if subscription.endedAt}}{{date subscription.endedAt}}{{else}}—{{/if}}</dd>
+  <dt>First charge</dt><dd>{{#if firstChargeId}}<a href="/charges/{{firstChargeId}}" hx-get="/charges/{{firstChargeId}}" hx-target="#main" hx-push-url="true">#{{firstChargeId}}</a>{{else}}—{{/if}}</dd>
+</dl>
+
+{{#if canCancelAtPeriodEnd}}
+<form class="toolbar" id="cancel-period-end-form" hx-post="/subscriptions/{{subscription.id}}/cancel" hx-swap="none" hx-confirm="Cancel subscription #{{subscription.id}} at the end of the period?">
+  <input type="hidden" name="when" value="period_end">
+  <button type="submit" class="btn btn--ghost btn--sm">Cancel at period end</button>
+  <p class="form-error" data-error-for="form"></p>
+</form>
+{{/if}}
+{{#if canCancelNow}}
+<form class="toolbar" id="cancel-now-form" hx-post="/subscriptions/{{subscription.id}}/cancel" hx-swap="none" hx-confirm="Cancel subscription #{{subscription.id}} now? Access ends immediately and nothing is refunded automatically.">
+  <input type="hidden" name="when" value="now">
+  <button type="submit" class="btn btn--danger btn--sm">Cancel now</button>
+  <p class="form-error" data-error-for="form"></p>
+</form>
+{{/if}}
+
+<h2>Renewal charges</h2>
+{{#if renewals.length}}
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr><th>Charge</th><th>Date</th><th>Amount</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {{#each renewals}}
+      <tr>
+        <td><a class="table__primary" href="/charges/{{id}}" hx-get="/charges/{{id}}" hx-target="#main" hx-push-url="true">#{{id}}</a></td>
+        <td class="table__muted">{{date createdAt}}</td>
+        <td>{{amount}} {{currencyCode}}</td>
+        <td><span class="badge badge--gray badge--plain">{{status}}</span></td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+</div>
+{{else}}
+<p class="table__muted">No renewal charges.</p>
+{{/if}}

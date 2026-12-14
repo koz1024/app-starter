@@ -1,0 +1,22 @@
+<div class="detail-header">
+  <h1>{{provider.name}}</h1>
+  <p class="detail-meta">{{provider.type}} · Last updated {{date provider.updatedAt}}</p>
+</div>
+
+<dl class="meta-grid">
+  <dt>Type</dt><dd>{{provider.type}}</dd>
+  <dt>Secret key</dt><dd>{{#if provider.secretHint}}<code>{{provider.secretHint}}</code>{{else}}—{{/if}}</dd>
+  <dt>Settings</dt><dd><pre class="pre-wrap">{{json provider.config}}</pre></dd>
+</dl>
+
+{{#if canEdit}}
+<div class="toolbar">
+  <a class="btn btn--ghost btn--sm" href="/providers/{{provider.id}}/edit" hx-get="/providers/{{provider.id}}/edit" hx-target="#main" hx-push-url="true"><i data-lucide="pencil"></i>Edit</a>
+  <button
+    class="btn btn--danger btn--sm"
+    hx-delete="/providers/{{provider.id}}"
+    hx-confirm="Delete this provider?"
+    hx-on::after-request="navigateOnSuccess(event, '/providers')"
+  ><i data-lucide="trash-2"></i>Delete</button>
+</div>
+{{/if}}

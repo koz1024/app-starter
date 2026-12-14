@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.2.0] - 2026-12-14
+
+### Added
+
+- Module `payment` (Stripe): sellers connect their Stripe account and sell products and prices (one-off or recurring, with countdowns, trials and add-ons); they see, refund and cancel charges and subscriptions. Payers buy with `POST /api/payments/checkout` or `POST /api/payments/one-click`, and manage what they bought at `/purchases`. Stripe's webhooks settle charges, record refunds and follow subscriptions. The payer is the auth `User`. See `docs/app/features/002-payment.md`, which also says how to remove the module.
+- Stripe keys are per seller, sealed with `SecretBox` and write-only; every key read goes through `ProviderCredentials`.
+- `auth/public.ts` with `UserQuery`, so other modules can read user emails.
+- The `stripe` dependency, and `rawBody: true` in `src/main.ts` for webhook signatures.
+- `npm run -s e2e` passes `DATABASE_URL` to the specs, for specs that seed the verification database.
+- Nav: a **Payments** section, and **Payment providers** under **Settings**.
+
 ## [2.1.0] - 2026-12-14
 
 ### Added

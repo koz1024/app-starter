@@ -1,0 +1,11 @@
+<div class="page-header">
+  <h1>{{#if portalFailed}}Billing is unavailable{{else}}No billing details yet{{/if}}</h1>
+</div>
+
+{{#if portalFailed}}
+<p>The payment provider refused to open the billing portal. Please try again later.</p>
+{{else}}
+<p>There are no saved billing details with this seller yet. They are created with your first payment.</p>
+{{/if}}
+
+<p style="margin-top:1.5rem"><a href="/purchases" hx-get="/purchases" hx-target="#main" hx-push-url="true">&larr; Back to my purchases</a></p>

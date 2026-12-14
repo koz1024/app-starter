@@ -1,0 +1,36 @@
+<div class="page-header">
+  <h1>New Product</h1>
+</div>
+
+<form class="form" hx-post="/products" hx-swap="none" x-data="keySuggest" data-fallback="product">
+  <p class="form-error" data-error-for="form"></p>
+
+  <div class="form-group">
+    <label for="name">Name</label>
+    <input id="name" type="text" name="name" required maxlength="255" x-model="label" @input="suggest()" />
+    <p class="form-hint">Also the name of the line item on the Stripe checkout page.</p>
+    <p class="form-error" data-error-for="name"></p>
+  </div>
+
+  <div class="form-group">
+    <label for="key">Key</label>
+    <input id="key" type="text" name="key" required maxlength="64" pattern="[a-zA-Z][a-zA-Z0-9_]*" x-model="key" @input="edited = true" />
+    <p class="form-hint">Unique among your products. Letters, digits and underscores, starting with a letter. Conditions and placeholders read it as <code>purchases.&lt;key&gt;</code>, so changing it breaks the ones that use the old key.</p>
+    <p class="form-error" data-error-for="key"></p>
+  </div>
+
+  <div class="form-group">
+    <label for="description">Description (optional)</label>
+    <textarea id="description" name="description" rows="3"></textarea>
+    <p class="form-hint">Shown under the name on the Stripe checkout page.</p>
+    <p class="form-error" data-error-for="description"></p>
+  </div>
+
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn--primary">Create product</button>
+    <!-- The enclosing form sets hx-swap="none"; hx-swap is inherited, so this link
+         must override it back to a real swap or the navigation silently no-ops. -->
+    <a class="btn btn--ghost" href="/products" hx-get="/products" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">Cancel</a>
+  </div>
+</form>

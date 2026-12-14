@@ -1,0 +1,105 @@
+<div class="detail-header">
+  <h1>Charge #{{charge.id}}</h1>
+  <p class="detail-meta">
+    <span class="badge badge--gray badge--plain">{{charge.status}}</span>
+    {{#if (eq charge.refundState "partial")}}<span class="badge badge--accent badge--plain">partially refunded</span>{{/if}}
+    {{#if (eq charge.refundState "full")}}<span class="badge badge--accent badge--plain">refunded</span>{{/if}}
+    · Created {{date charge.createdAt}}
+  </p>
+</div>
+
+<dl class="meta-grid">
+  <dt>Payer</dt><dd>{{#if email}}{{email}}{{else}}#{{charge.payerId}}{{/if}}</dd>
+  <dt>Context</dt><dd>{{charge.contextType}} #{{charge.contextId}}</dd>
+  <dt>Amount</dt><dd>{{charge.amount}} {{charge.currencyCode}}</dd>
+  <dt>Kind</dt><dd>{{#if (eq charge.kind "off_session")}}One-click{{else}}Checkout{{/if}}</dd>
+  <dt>Paid at</dt><dd>{{#if charge.paidAt}}{{date charge.paidAt}}{{else}}—{{/if}}</dd>
+</dl>
+
+<h2>Items</h2>
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Product</th>
+        <th>Price</th>
+        <th>Amount</th>
+        <th>Refund</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each items}}
+      <tr id="charge-item-{{id}}">
+        <td>{{productName}}</td>
+        <td class="table__muted">{{priceLabel}}</td>
+        <td>{{amount}} {{../charge.currencyCode}}</td>
+        <td>{{#if refundedAt}}<span class="badge badge--accent badge--plain">Refunded {{date refundedAt}}</span>{{else}}<span class="table__muted">—</span>{{/if}}</td>
+        <td class="table__actions">
+          {{#if canRefund}}
+          <form hx-post="/charges/{{../charge.id}}/refund" hx-swap="none" hx-confirm="Refund {{productName}} ({{amount}} {{../charge.currencyCode}})?">
+            <input type="hidden" name="itemIds" value="{{id}}">
+            <button type="submit" class="btn btn--ghost btn--sm">Refund</button>
+            <p class="form-error" data-error-for="form"></p>
+          </form>
+          {{/if}}
+        </td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+</div>
+
+{{#if canRefundAll}}
+<form class="toolbar" id="refund-all-form" hx-post="/charges/{{charge.id}}/refund" hx-swap="none" hx-confirm="Refund all remaining items of charge #{{charge.id}}?">
+  <input type="hidden" name="all" value="true">
+  <button type="submit" class="btn btn--ghost btn--sm">Refund all</button>
+  <p class="form-error" data-error-for="form"></p>
+</form>
+{{/if}}
+
+<h2>Refunds</h2>
+{{#if refunds.length}}
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr><th>Date</th><th>Amount</th><th>Item</th><th>Source</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {{#each refunds}}
+      <tr>
+        <td class="table__muted">{{date createdAt}}</td>
+        <td>{{amount}} {{../charge.currencyCode}}</td>
+        <td>{{#if chargeItemId}}#{{chargeItemId}}{{else}}<span class="table__muted">—</span>{{/if}}</td>
+        <td>{{source}}</td>
+        <td><span class="badge badge--gray badge--plain">{{status}}</span></td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+</div>
+{{else}}
+<p class="table__muted">No refunds.</p>
+{{/if}}
+
+<h2>Event log</h2>
+{{#if events.length}}
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr><th>Date</th><th>Event</th><th>Details</th></tr>
+    </thead>
+    <tbody>
+      {{#each events}}
+      <tr>
+        <td class="table__muted">{{date createdAt}}</td>
+        <td>{{type}}</td>
+        <td class="table__muted"><code>{{json payload}}</code></td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+</div>
+{{else}}
+<p class="table__muted">No events.</p>
+{{/if}}

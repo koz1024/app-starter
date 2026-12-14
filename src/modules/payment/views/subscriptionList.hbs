@@ -1,0 +1,67 @@
+<div class="page-header">
+  <h1>Subscriptions</h1>
+</div>
+
+<form class="form form--inline" id="subscription-filters" hx-get="/subscriptions" hx-target="#main" hx-push-url="true">
+  <div class="form-group">
+    <label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="">Any</option>
+      <option value="incomplete" {{#if (eq filters.status "incomplete")}}selected{{/if}}>Incomplete</option>
+      <option value="trialing" {{#if (eq filters.status "trialing")}}selected{{/if}}>Trialing</option>
+      <option value="active" {{#if (eq filters.status "active")}}selected{{/if}}>Active</option>
+      <option value="past_due" {{#if (eq filters.status "past_due")}}selected{{/if}}>Past due</option>
+      <option value="canceled" {{#if (eq filters.status "canceled")}}selected{{/if}}>Canceled</option>
+      <option value="unpaid" {{#if (eq filters.status "unpaid")}}selected{{/if}}>Unpaid</option>
+      <option value="incomplete_expired" {{#if (eq filters.status "incomplete_expired")}}selected{{/if}}>Incomplete expired</option>
+    </select>
+  </div>
+  <button type="submit" class="btn btn--ghost btn--sm">Filter</button>
+  <a class="btn btn--ghost btn--sm" href="/subscriptions" hx-get="/subscriptions" hx-target="#main" hx-push-url="true">Clear</a>
+</form>
+
+{{#if subscriptions.length}}
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Subscription</th>
+        <th>Payer</th>
+        <th>Product</th>
+        <th>Status</th>
+        <th>Period end</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each subscriptions}}
+      <tr id="subscription-{{id}}">
+        <td><a class="table__primary" href="/subscriptions/{{id}}" hx-get="/subscriptions/{{id}}" hx-target="#main" hx-push-url="true">#{{id}}</a></td>
+        <td>{{#if email}}{{email}}{{else}}<span class="table__muted">—</span>{{/if}}</td>
+        <td>{{productName}}</td>
+        <td>
+          <span class="badge badge--gray badge--plain">{{status}}</span>
+          {{#if cancelAtPeriodEnd}}<span class="badge badge--accent badge--plain">cancels at period end</span>{{/if}}
+        </td>
+        <td class="table__muted">{{#if currentPeriodEnd}}{{date currentPeriodEnd}}{{else}}—{{/if}}</td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+</div>
+
+<div class="pagination">
+  {{#if pagination.hasPrev}}
+  <a class="btn btn--ghost btn--sm" href="/subscriptions?{{pagination.query}}page={{pagination.prevPage}}" hx-get="/subscriptions?{{pagination.query}}page={{pagination.prevPage}}" hx-target="#main" hx-push-url="true">&larr; Prev</a>
+  {{/if}}
+  <span class="pagination__info">Page {{pagination.page}} of {{pagination.totalPages}}</span>
+  {{#if pagination.hasNext}}
+  <a class="btn btn--ghost btn--sm" href="/subscriptions?{{pagination.query}}page={{pagination.nextPage}}" hx-get="/subscriptions?{{pagination.query}}page={{pagination.nextPage}}" hx-target="#main" hx-push-url="true">Next &rarr;</a>
+  {{/if}}
+</div>
+{{else}}
+<div class="empty-state">
+  <div class="empty-state__icon"><i data-lucide="repeat"></i></div>
+  <p class="empty-state__title">No subscriptions match</p>
+  <p>Subscriptions appear here when a payer subscribes.</p>
+</div>
+{{/if}}

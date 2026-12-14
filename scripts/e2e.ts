@@ -14,7 +14,7 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { BASE_URL, ROOT, STATE_DIR } from './lib/verifyEnv';
+import { BASE_URL, DATABASE_URL, ROOT, STATE_DIR } from './lib/verifyEnv';
 
 const MAX_LINES = 150;
 const modules = fs.readdirSync(path.join(ROOT, 'src/modules'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
@@ -64,7 +64,7 @@ const run = spawnSync('npx', ['playwright', 'test', ...files, ...passthrough], {
   cwd: ROOT,
   encoding: 'utf8',
   maxBuffer: 256 * 1024 * 1024,
-  env: { ...process.env, FORCE_COLOR: '0', BASE_URL },
+  env: { ...process.env, FORCE_COLOR: '0', BASE_URL, DATABASE_URL },
 });
 const output = `${run.stdout}${run.stderr}`;
 fs.writeFileSync(path.join(STATE_DIR, 'last-e2e.log'), output);

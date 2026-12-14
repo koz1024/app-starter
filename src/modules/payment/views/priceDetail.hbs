@@ -1,0 +1,21 @@
+<div class="detail-header">
+  <h1>{{price.currencySymbol}}{{price.currentPrice}} {{price.currencyCode}}</h1>
+  <p class="detail-meta">{{price.pricingType}} · Updated {{date price.updatedAt}}</p>
+</div>
+
+<dl class="meta-grid">
+  <dt>Product</dt><dd><a href="/products/{{price.productId}}" hx-get="/products/{{price.productId}}" hx-target="#main" hx-push-url="true">{{#if productName}}{{productName}}{{else}}#{{price.productId}}{{/if}}</a></dd>
+  <dt>Provider</dt><dd>#{{price.providerId}}</dd>
+  <dt>Current price</dt><dd>{{price.currencySymbol}}{{price.currentPrice}}</dd>
+  <dt>Regular price</dt><dd>{{price.currencySymbol}}{{price.regularPrice}}</dd>
+  <dt>Old price</dt><dd>{{#if price.oldPrice}}{{price.currencySymbol}}{{price.oldPrice}}{{else}}—{{/if}}</dd>
+  <dt>Expires at</dt><dd>{{#if price.expiresAt}}{{price.expiresAt}}{{else}}—{{/if}}</dd>
+  <dt>Countdown</dt><dd>{{#if price.countdownSeconds}}{{price.countdownSeconds}}s{{else}}—{{/if}}</dd>
+  <dt>Billing</dt><dd>{{#if billingLabel}}{{billingLabel}}{{else}}One-time{{/if}}</dd>
+</dl>
+
+{{#if canEdit}}
+<div class="toolbar">
+  <a class="btn btn--ghost btn--sm" href="/prices/{{price.id}}/edit" hx-get="/prices/{{price.id}}/edit" hx-target="#main" hx-push-url="true"><i data-lucide="pencil"></i>Edit</a>
+</div>
+{{/if}}

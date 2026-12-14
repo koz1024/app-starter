@@ -1,6 +1,6 @@
 {
   "name": "app-starter",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
@@ -40,6 +40,7 @@
     "mysql2": "^3.24.2",
     "reflect-metadata": "^0.2.0",
     "rxjs": "^7.8.1",
+    "stripe": "^22.6.2",
     "zod": "^4.5.4"
   },
   "devDependencies": {
