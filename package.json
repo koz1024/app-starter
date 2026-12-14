@@ -16,8 +16,9 @@
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx scripts/seed.ts",
     "scaffold": "tsx scripts/scaffold.ts",
-    "test": "node --import tsx --test \"src/modules/**/tests/**/*.test.ts\"",
-    "test:watch": "node --import tsx --test --watch \"src/modules/**/tests/**/*.test.ts\""
+    "check:boundaries": "tsx scripts/checkBoundaries.ts",
+    "test": "node --import tsx --test \"src/{modules,shared}/**/tests/**/*.test.ts\"",
+    "test:watch": "node --import tsx --test --watch \"src/{modules,shared}/**/tests/**/*.test.ts\""
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",

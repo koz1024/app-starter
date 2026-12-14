@@ -74,6 +74,17 @@
       console.error('[hybrid-render] Handlebars is not loaded.');
       return;
     }
+    // Keep in sync with the helpers registered server-side in src/main.ts,
+    // so templates compiled client-side (hx-request path) behave identically
+    // to server-rendered ones (direct navigation).
+    Handlebars.registerHelper('eq', (a, b) => a === b);
+    Handlebars.registerHelper('json', (value) => JSON.stringify(value, null, 2));
+    Handlebars.registerHelper('date', (value) => {
+      if (value == null || value === '') return '';
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return String(value);
+      return date.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+    });
     loadPartials();
   });
 
