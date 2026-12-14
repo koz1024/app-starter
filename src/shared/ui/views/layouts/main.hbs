@@ -4,22 +4,57 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{{pageTitle}}{{#unless pageTitle}}App{{/unless}}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
   <link rel="stylesheet" href="/static/css/app.css" />
   <!-- Handlebars (used by the hybrid-render HTMX extension) -->
   <script src="https://cdn.jsdelivr.net/npm/handlebars@4.7.8/dist/handlebars.min.js"></script>
   <!-- HTMX -->
   <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
+  <!-- Lucide icons: <i data-lucide="name"></i>, rendered by app.js on load and after each swap -->
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
+  <!-- Alpine components go here, deferred and before Alpine, so alpine:init sees them -->
   <!-- Alpine.js -->
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
 </head>
 <body hx-ext="hybrid-render">
-  {{> nav}}
+{{#if user}}
+  <div class="shell" x-data="{ navOpen: false }" @keydown.escape.window="navOpen = false">
+    {{> nav}}
+    <div class="shell__overlay" x-show="navOpen" x-cloak @click="navOpen = false"></div>
+
+    <div class="shell__body">
+      <header class="topbar">
+        <button type="button" class="topbar__menu" @click="navOpen = true" aria-label="Open menu"><i data-lucide="menu"></i></button>
+        <nav class="breadcrumbs" id="breadcrumbs" aria-label="Breadcrumb"></nav>
+      </header>
+
+      {{> flash}}
+
+      <main id="main" class="container">
+        {{{body}}}
+      </main>
+    </div>
+  </div>
+{{else}}
+  <header class="public-header">
+    <a class="sidebar__brand" href="/">
+      <span class="sidebar__logo"><i data-lucide="layout-dashboard"></i></span>
+      App
+    </a>
+    <div class="public-header__actions">
+      <a class="btn btn--ghost" href="/login">Login</a>
+      <a class="btn btn--primary" href="/register">Register</a>
+    </div>
+  </header>
 
   {{> flash}}
 
-  <main id="main" class="container">
+  <main id="main" class="public-main">
     {{{body}}}
   </main>
+{{/if}}
 
   <script src="/static/js/error-feedback.js" defer></script>
   <script src="/static/js/app.js" defer></script>

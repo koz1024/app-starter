@@ -165,6 +165,129 @@
     if (status >= 200 && status < 300) window.location = path;
   };
 
+  /**
+   * Sidebar highlighting + breadcrumbs.
+   *
+   * The sidebar (components/nav.hbs) is the single source of truth: the
+   * current path is matched against its links (longest href prefix wins,
+   * deeper items win ties, so a parent link and its "All …" child
+   * with the same href resolve to the child), and the
+   * trail is built from the enclosing section and parent item. When the path
+   * goes deeper than the matched link (a detail/new/edit page), the page's
+   * <h1> becomes the last crumb. The layout isn't re-rendered on HTMX swaps,
+   * so this re-runs after every swap and on history navigation.
+   */
+  const SECTIONS_KEY = 'sidebar:open-sections';
+
+  function readOpenSections() {
+    try {
+      return JSON.parse(localStorage.getItem(SECTIONS_KEY) || '[]');
+    } catch {
+      return [];
+    }
+  }
+
+  function saveOpenSections() {
+    const open = [...document.querySelectorAll('.nav-section[open]')].map((d) => d.dataset.section);
+    try {
+      localStorage.setItem(SECTIONS_KEY, JSON.stringify(open));
+    } catch {
+      // Storage unavailable (private mode etc.) - sections just won't persist.
+    }
+  }
+
+  function linkHref(link) {
+    const href = link?.getAttribute('href');
+    return href && href !== '#' ? href : null;
+  }
+
+  function findActiveLink(path) {
+    let best = null;
+    let bestLen = -1;
+    let bestDepth = -1;
+    document.querySelectorAll('#sidebar .nav-link').forEach((link) => {
+      const href = linkHref(link);
+      if (!href || (path !== href && !path.startsWith(href + '/'))) return;
+      const depth = link.closest('.nav-children') ? 1 : 0;
+      if (href.length > bestLen || (href.length === bestLen && depth > bestDepth)) {
+        best = link;
+        bestLen = href.length;
+        bestDepth = depth;
+      }
+    });
+    return best;
+  }
+
+  function buildTrail(path) {
+    const heading = document.querySelector('#main h1')?.textContent.trim();
+    const link = findActiveLink(path);
+    if (!link) return heading ? [{ label: heading }] : [];
+
+    const trail = [{ label: link.textContent.trim(), href: linkHref(link) }];
+    const children = link.closest('.nav-children');
+    if (children) {
+      const parent = children.parentElement.querySelector(':scope > .nav-link');
+      trail.unshift({ label: parent.textContent.trim(), href: linkHref(parent) });
+    }
+    const section = link.closest('.nav-section');
+    if (section) trail.unshift({ label: section.querySelector('summary').textContent.trim() });
+    if (path !== linkHref(link) && heading) trail.push({ label: heading });
+    return trail;
+  }
+
+  function renderBreadcrumbs(trail) {
+    const nav = document.getElementById('breadcrumbs');
+    if (!nav) return;
+    nav.replaceChildren();
+    trail.forEach((crumb, i) => {
+      if (i > 0) {
+        const sep = document.createElement('span');
+        sep.className = 'breadcrumbs__sep';
+        sep.textContent = '/';
+        nav.append(sep);
+      }
+      const isLast = i === trail.length - 1;
+      const el = document.createElement(crumb.href && !isLast ? 'a' : 'span');
+      if (crumb.href && !isLast) el.href = crumb.href;
+      if (isLast) el.className = 'breadcrumbs__current';
+      el.textContent = crumb.label;
+      nav.append(el);
+    });
+  }
+
+  function syncNavigation() {
+    const path = window.location.pathname;
+    document.querySelectorAll('#sidebar .nav-link.is-active').forEach((l) => l.classList.remove('is-active'));
+    const active = findActiveLink(path);
+    if (active) {
+      active.classList.add('is-active');
+      const section = active.closest('.nav-section');
+      if (section) section.open = true;
+    }
+    renderBreadcrumbs(buildTrail(path));
+  }
+
+  function renderIcons() {
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const remembered = readOpenSections();
+    document.querySelectorAll('.nav-section').forEach((section) => {
+      if (remembered.includes(section.dataset.section)) section.open = true;
+    });
+    syncNavigation();
+    renderIcons();
+    // <details> "toggle" doesn't bubble, so listen in the capture phase.
+    document.getElementById('sidebar')?.addEventListener('toggle', saveOpenSections, true);
+  });
+  document.body.addEventListener('htmx:afterSettle', () => {
+    syncNavigation();
+    renderIcons();
+  });
+  document.body.addEventListener('htmx:historyRestore', syncNavigation);
+  window.addEventListener('popstate', () => setTimeout(syncNavigation));
+
   // Ensure partials are loaded before the extension compiles any response.
   document.body.addEventListener('htmx:beforeSwap', (evt) => {
     if (!partialsReady) {

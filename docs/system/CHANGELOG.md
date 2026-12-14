@@ -5,6 +5,7 @@
 ### Breaking
 
 - Scaffolded list and search pages are no longer public: they need a logged-in user and show only that user's rows (admins see every row).
+- New UI shell: a sidebar (`components/nav.hbs`, with sections and nested links), a topbar with breadcrumbs built from the sidebar, the Inter font and Lucide icons. Logged-out visitors get a public header instead. Apps that edited `layouts/main.hbs`, `components/nav.hbs` or `web/css/app.css` need to merge.
 - Generated service and store methods take an optional `ownerId`. When it is passed, reads and writes are scoped to that owner, and a row owned by someone else is a 404 instead of a 403. Controllers pass `ownerScope(user)`.
 
 ### Added

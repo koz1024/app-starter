@@ -1,17 +1,33 @@
-<nav class="navbar">
-  <a class="navbar__brand" href="/">App</a>
-  <ul class="navbar__links">
-    <li><a href="/pages">Pages</a></li>
-  </ul>
-  <div class="navbar__auth">
-    {{#if user}}
-      <span class="navbar__user">{{user.email}}</span>
-      <form method="POST" action="/auth/logout" style="display:inline">
-        <button type="submit" class="btn btn--ghost">Logout</button>
-      </form>
-    {{else}}
-      <a class="btn btn--ghost" href="/login">Login</a>
-      <a class="btn btn--primary" href="/register">Register</a>
-    {{/if}}
+{{!--
+  Sidebar navigation. It is also the source of truth for breadcrumbs:
+  web/js/app.js matches the current URL against these links and builds the
+  trail from the enclosing section / parent item labels. Links with
+  href="#" are placeholders and are ignored for matching.
+
+  Add a link for each new module. Group links in a <details class="nav-section">
+  with a unique data-section; nest sub-links in a <ul class="nav-children">
+  under their parent link. Icons are Lucide names (https://lucide.dev/icons).
+--}}
+<aside class="sidebar" :class="{ 'is-open': navOpen }" id="sidebar">
+  <a class="sidebar__brand" href="/" hx-get="/" hx-target="#main" hx-push-url="true">
+    <span class="sidebar__logo"><i data-lucide="layout-dashboard"></i></span>
+    App
+  </a>
+
+  <nav class="sidebar__nav" aria-label="Main">
+    <details class="nav-section" data-section="content">
+      <summary>Content</summary>
+      <ul>
+        <li><a class="nav-link" href="/pages" hx-get="/pages" hx-target="#main" hx-push-url="true"><i data-lucide="file-text"></i>Pages</a></li>
+      </ul>
+    </details>
+  </nav>
+
+  <div class="sidebar__footer">
+    <span class="sidebar__avatar"><i data-lucide="user"></i></span>
+    <span class="sidebar__user" title="{{user.email}}">{{user.email}}</span>
+    <form method="POST" action="/auth/logout">
+      <button type="submit" class="sidebar__logout" title="Logout" aria-label="Logout"><i data-lucide="log-out"></i></button>
+    </form>
   </div>
-</nav>
+</aside>
