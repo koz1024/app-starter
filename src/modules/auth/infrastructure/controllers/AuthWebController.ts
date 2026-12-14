@@ -4,12 +4,14 @@ import {
   Post,
   Body,
   Res,
+  Query,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { z } from 'zod/v4';
 import { AuthService } from '../../application/services/AuthService';
 import { Roles } from '../../../../shared/auth/Roles.decorator';
 import { CurrentUser } from '../../../../shared/auth/CurrentUser.decorator';
+import { safeReturnTo } from '../../../../shared/auth/returnTo';
 import type { JwtUser } from '../../../../shared/auth/JwtUser';
 
 const RegisterSchema = z.object({
@@ -28,9 +30,20 @@ export class AuthWebController {
   constructor(private readonly authService: AuthService) {}
 
   @Get('login')
-  loginPage(@Res() res: Response, @CurrentUser() user?: JwtUser) {
-    if (user) return res.redirect('/pages');
-    return res.render('auth/views/login', { layout: 'layouts/main', pageTitle: 'Login' });
+  loginPage(
+    @Res() res: Response,
+    @CurrentUser() user?: JwtUser,
+    @Query('returnTo') returnTo?: unknown,
+    @Query('reason') reason?: unknown,
+  ) {
+    const safe = safeReturnTo(returnTo);
+    if (user) return res.redirect(safe ?? '/pages');
+    return res.render('auth/views/login', {
+      layout: 'layouts/main',
+      pageTitle: 'Login',
+      returnTo: safe,
+      sessionExpired: reason === 'expired',
+    });
   }
 
   @Get('register')
@@ -41,24 +54,27 @@ export class AuthWebController {
 
   @Post('login')
   async loginSubmit(@Body() body: unknown, @Res() res: Response) {
+    const returnTo = safeReturnTo((body as Record<string, unknown> | null | undefined)?.returnTo);
     const parsed = LoginSchema.safeParse(body);
     if (!parsed.success) {
       return res.render('auth/views/login', {
         layout: 'layouts/main',
         pageTitle: 'Login',
         formData: body,
+        returnTo,
         flashError: 'Please enter a valid email and password.',
       });
     }
     try {
       const { token } = await this.authService.login(parsed.data);
       this.setAuthCookie(res, token);
-      return res.redirect('/pages');
+      return res.redirect(returnTo ?? '/pages');
     } catch {
       return res.render('auth/views/login', {
         layout: 'layouts/main',
         pageTitle: 'Login',
         formData: body,
+        returnTo,
         flashError: 'Invalid credentials.',
       });
     }

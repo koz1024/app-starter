@@ -89,40 +89,81 @@
   });
 
   /**
-   * Generic AJAX-form error painter.
+   * Error feedback for failed HTMX requests.
    *
-   * Any <form> that submits via hx-post/hx-put/hx-delete and marks its error
-   * slots with `data-error-for="<fieldName>"` (plus an optional
-   * `data-error-for="form"` slot for non-field errors) gets its errors
-   * painted automatically. The server just needs to answer like `delete`
-   * does: 2xx + empty/ignored body on success, or a JSON body on failure
-   * shaped either as `{ errors: { field: string[] } }` (validation) or
-   * `{ message: string }` (a thrown exception, handled by Nest's default
-   * filter). Forms without any `data-error-for` slot are left untouched.
+   * A <form> with `data-error-for="<fieldName>"` slots (plus an optional
+   * `data-error-for="form"` slot) paints its errors inline: 422
+   * `{ errors: { field: string[] } }` per field, any other 4xx `{ message }`
+   * in the `form` slot, a 5xx as the generic text. Any other element shows a
+   * toast instead. A 401 is never painted or toasted (HX-Redirect handles it).
+   * Network failures and timeouts always toast. Message rules live in
+   * error-feedback.js.
    */
+  function paintsInline(elt) {
+    return elt instanceof HTMLFormElement && !!elt.querySelector('[data-error-for]');
+  }
+
   document.body.addEventListener('htmx:afterRequest', (evt) => {
     const form = evt.detail.elt;
-    if (!(form instanceof HTMLFormElement)) return;
-
-    const slots = form.querySelectorAll('[data-error-for]');
-    if (!slots.length) return;
-
-    slots.forEach((el) => { el.textContent = ''; });
-    if (evt.detail.successful) return;
-
+    if (!paintsInline(form)) return;
+    form.querySelectorAll('[data-error-for]').forEach((el) => { el.textContent = ''; });
+    const xhr = evt.detail.xhr;
+    const status = xhr ? xhr.status : 0;
+    if (status < 400 || status === 401) return; // success; aborted/network (toast); 401 (HX-Redirect)
     let payload = {};
-    try {
-      payload = JSON.parse(evt.detail.xhr.responseText || '{}');
-    } catch {
-      // Non-JSON error body (e.g. an HTML error page) - nothing to paint.
-    }
-
-    const errors = payload.errors ?? { form: [payload.message ?? 'Something went wrong.'] };
+    try { payload = JSON.parse(xhr.responseText || '{}'); } catch { /* non-JSON body */ }
+    const errors = status < 500 && payload.errors
+      ? payload.errors
+      : { form: [window.errorFeedback.messageFor(status, xhr.responseText)] };
     for (const [field, messages] of Object.entries(errors)) {
       const target = form.querySelector(`[data-error-for="${field}"]`) ?? form.querySelector('[data-error-for="form"]');
       if (target) target.textContent = Array.isArray(messages) ? messages[0] : String(messages);
     }
   });
+
+  let toastTimer = null;
+  function hideToast() {
+    clearTimeout(toastTimer);
+    const toast = document.querySelector('.toast-region .toast');
+    if (toast) toast.hidden = true;
+  }
+  function showToast(message) {
+    let region = document.querySelector('.toast-region');
+    if (!region) {
+      region = document.createElement('div');
+      region.className = 'toast-region';
+      region.setAttribute('aria-live', 'assertive');
+      region.innerHTML = '<div class="toast" role="alert" hidden><span class="toast__text"></span>'
+        + '<button type="button" class="toast__close" aria-label="Dismiss">&times;</button></div>';
+      region.querySelector('.toast__close').addEventListener('click', hideToast);
+      document.body.append(region);
+    }
+    const toast = region.querySelector('.toast');
+    toast.querySelector('.toast__text').textContent = message; // never innerHTML: messages can echo user input
+    toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, 6000);
+  }
+
+  document.body.addEventListener('htmx:responseError', (evt) => {
+    const xhr = evt.detail.xhr;
+    if (xhr.status === 401) { // htmx normally follows HX-Redirect before this event; belt and braces
+      const to = xhr.getResponseHeader('HX-Redirect');
+      if (to) window.location.href = to;
+      return;
+    }
+    if (paintsInline(evt.detail.elt)) return;
+    const message = window.errorFeedback.messageFor(xhr.status, xhr.responseText);
+    if (message) showToast(message);
+  });
+  ['htmx:sendError', 'htmx:timeout'].forEach((name) =>
+    document.body.addEventListener(name, () => showToast(window.errorFeedback.NETWORK_ERROR)));
+
+  /** For `hx-on::after-request` on delete buttons: leave the page only when the request succeeded. */
+  window.navigateOnSuccess = function (event, path) {
+    const status = event.detail && event.detail.xhr ? event.detail.xhr.status : 0;
+    if (status >= 200 && status < 300) window.location = path;
+  };
 
   // Ensure partials are loaded before the extension compiles any response.
   document.body.addEventListener('htmx:beforeSwap', (evt) => {

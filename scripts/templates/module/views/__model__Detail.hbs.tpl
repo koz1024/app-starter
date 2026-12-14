@@ -12,7 +12,7 @@
     class="btn btn--danger btn--sm"
     hx-delete="/__routePrefix__/{{__model__.id}}"
     hx-confirm="Delete this __model__?"
-    hx-on::after-request="window.location='/__routePrefix__'"
+    hx-on::after-request="navigateOnSuccess(event, '/__routePrefix__')"
   >Delete</button>
 </div>
 {{/if}}

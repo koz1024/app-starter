@@ -9,6 +9,7 @@ import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { ROLES_KEY } from './Roles.decorator';
 import type { JwtUser } from './JwtUser';
+import { extractToken } from './extractToken';
 
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -26,7 +27,7 @@ export class RolesGuard implements CanActivate {
     const req = ctx.switchToHttp().getRequest();
 
     // Always attempt token parsing so req.user is available on public routes too.
-    const token = this.extractToken(req);
+    const token = extractToken(req);
     if (token) {
       try {
         const user: JwtUser = await this.jwtService.verifyAsync(token);
@@ -50,11 +51,5 @@ export class RolesGuard implements CanActivate {
       throw new ForbiddenException('Insufficient permissions');
     }
     return true;
-  }
-
-  private extractToken(req: Record<string, any>): string | null {
-    const auth: string = req.headers?.authorization ?? '';
-    if (auth.startsWith('Bearer ')) return auth.slice(7);
-    return req.cookies?.access_token ?? null;
   }
 }

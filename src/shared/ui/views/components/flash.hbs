@@ -1,0 +1,12 @@
+{{#if flashSuccess}}
+<div class="flash flash--success" x-data="{ show: true }" x-show="show">
+  <span>{{flashSuccess}}</span>
+  <button @click="show = false" aria-label="Dismiss">&times;</button>
+</div>
+{{/if}}
+{{#if flashError}}
+<div class="flash flash--error" x-data="{ show: true }" x-show="show">
+  <span>{{flashError}}</span>
+  <button @click="show = false" aria-label="Dismiss">&times;</button>
+</div>
+{{/if}}

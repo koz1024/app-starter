@@ -21,7 +21,7 @@ function readTemplate(templatePath: string): Promise<string> {
   return fs.readFile(fullPath, 'utf8');
 }
 
-function promisifiedRender(
+export function promisifiedRender(
   res: Response,
   view: string,
   data: Record<string, unknown>,
@@ -51,10 +51,21 @@ function interpolate(template: string, data: Record<string, unknown>): string {
 }
 
 // Shrinks the JWT payload down to the subset views are allowed to see.
-function toViewUser(jwtUser: JwtUser | undefined) {
+export function toViewUser(jwtUser: JwtUser | undefined) {
   return jwtUser
     ? { id: jwtUser.sub, email: jwtUser.email, role: jwtUser.role, isAdmin: jwtUser.role === 'admin' }
     : null;
+}
+
+export type RenderedRequest = Request & { renderLayout?: string };
+
+/**
+ * Return this from a `@RenderX` handler instead of view data to redirect rather than render —
+ * e.g. a list that has a single entry and goes straight to it. A full-page request gets a plain
+ * redirect, an HTMX one the same `HX-Location` swap the mutation handlers use.
+ */
+export class RenderRedirect {
+  constructor(readonly path: string) {}
 }
 
 /**
@@ -74,11 +85,17 @@ export function RenderX(templatePath: string, title: string = '', layoutPath: st
     async intercept(context: ExecutionContext, next: CallHandler) {
       const ctx = context.switchToHttp();
       const request = ctx.getRequest<Request>();
+      (request as RenderedRequest).renderLayout = layoutPath;
       const response = ctx.getResponse<Response>();
       const isHtmx = request.headers['hx-request'] === 'true';
 
       return next.handle().pipe(
-        switchMap(async (data: Record<string, unknown>) => {
+        switchMap(async (data: Record<string, unknown> | RenderRedirect) => {
+          if (data instanceof RenderRedirect) {
+            if (!isHtmx) return response.redirect(data.path);
+            response.setHeader('HX-Location', JSON.stringify({ path: data.path, target: '#main', swap: 'innerHTML' }));
+            return response.status(200).send('');
+          }
           const viewData = {
             ...data,
             user: toViewUser((request as unknown as { user?: JwtUser }).user),

@@ -1,6 +1,8 @@
 <div class="auth-card">
   <h1>Login</h1>
 
+  {{#if sessionExpired}}<div class="flash flash--info" role="status">Your session has expired. Please log in again.</div>{{/if}}
+
   {{#if flashError}}
   <div class="flash flash--error" style="margin-bottom:1rem;border-radius:6px">
     {{flashError}}
@@ -8,6 +10,7 @@
   {{/if}}
 
   <form method="POST" action="/login">
+    {{#if returnTo}}<input type="hidden" name="returnTo" value="{{returnTo}}" />{{/if}}
     <div class="form-group">
       <label for="email">Email</label>
       <input id="email" type="email" name="email" value="{{formData.email}}" required autocomplete="email" />
