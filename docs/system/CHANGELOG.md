@@ -2,7 +2,13 @@
 
 ## [3.0.0] - 2026-12-25
 
-The scaffolding commands are gone. They wrote whole modules from placeholder templates that then had to be rewritten: in one app built on the kit, about a quarter of the scaffolded lines survived (all of the schemas, 92% of the fixtures, but 13% of the services and 4% of the views and tests), and running `generate` again on a finished app created files nobody wanted and broke its types. What helped is kept and made safe to run; the rest is replaced by an example to follow.
+This release changes how apps are built on the kit, and gives them much more to start from.
+
+The scaffolding commands are gone. Code is written after the standard module, a complete, tested example, and the generator only keeps the files that follow from the models up to date. The agents and skills work the same way, take fewer runs to verify a feature, and now design and check the interface as well as the behaviour.
+
+The kit itself covers more of what every app needs: background jobs, popups and confirmations, a landing page, account settings, timezones, and safe HTML from users. Sessions can be revoked, and a script injection hole in the `cms` module is closed.
+
+Upgrading takes some work: everybody has to log in again, and the database gets new columns and tables. See [Upgrading an app](#upgrading-an-app).
 
 ### Breaking
 
