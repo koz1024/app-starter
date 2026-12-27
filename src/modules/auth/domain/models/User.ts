@@ -3,6 +3,8 @@ import { Timezone } from '../valueObjects/Timezone';
 
 export type UserRole = 'admin' | 'editor' | 'user';
 
+const MAX_NAME_LENGTH = 255;
+
 export class User {
   readonly id: number;
   readonly email: Email;
@@ -39,6 +41,30 @@ export class User {
 
   isAdmin(): boolean {
     return this.role === 'admin';
+  }
+
+  /** `undefined` leaves a field alone; a blank name clears it. */
+  withProfile(updates: { name?: string | null; timezone?: string }): User {
+    let name = this.name;
+    if (updates.name !== undefined) {
+      name = updates.name?.trim() || null;
+      if (name !== null && name.length > MAX_NAME_LENGTH) throw new Error(`Name must be at most ${MAX_NAME_LENGTH} characters`);
+    }
+    const timezone = updates.timezone === undefined ? this.timezone : Timezone.create(updates.timezone);
+    return this.copy({ name, timezone: timezone === null ? null : timezone.toString() });
+  }
+
+  withEmail(email: string): User {
+    return this.copy({ email: Email.create(email).toString() });
+  }
+
+  private copy(over: { email?: string; name?: string | null; timezone?: string | null }): User {
+    return new User({
+      ...this,
+      email: this.email.toString(),
+      timezone: this.timezone === null ? null : this.timezone.toString(),
+      ...over,
+    });
   }
 
   toJSON() {

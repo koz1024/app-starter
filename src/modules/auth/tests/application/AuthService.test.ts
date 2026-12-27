@@ -2,11 +2,11 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { BadRequestException, ConflictException, UnauthorizedException } from '@nestjs/common';
 import { AuthService } from '../../application/services/AuthService';
-import { FakeUserStore, fakeSessions } from '../fixtures/userFakes';
+import { FakeUserStore, fakeHasher, fakeSessions } from '../fixtures/userFakes';
 
 function setup() {
   const store = new FakeUserStore();
-  return { store, service: new AuthService(store.asStore(), fakeSessions) };
+  return { store, service: new AuthService(store.asStore(), fakeSessions, fakeHasher) };
 }
 
 describe('AuthService.register', () => {

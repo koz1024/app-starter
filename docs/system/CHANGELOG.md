@@ -31,6 +31,7 @@ The scaffolding commands are gone. They wrote whole modules from placeholder tem
 - `src/shared/html`: allow-list cleaning of HTML from users (`cleanHtml`, `cleanBasicHtml`), plain text and previews of it (`htmlToText`, `excerpt`). New dependency: `sanitize-html`.
 - `GET /`: a landing page for visitors, and for members a redirect to `MEMBER_HOME` or a page a module registers with `HomePages` (`auth/public.ts`). `RenderView` lets a `@RenderX` handler choose its template and title. `APP_NAME` now also names the layout, and `APP_TAGLINE` is new.
 - **Popups:** any page can open in one shared window with `data-popup` on a link or button, with nested pages, a guard for unsaved input, and focus and Back handled. Saves answer with `sendSaved`, in-place edits with `triggerEvents` (`src/shared/ui/hxResponses.ts`); success toasts (`window.toast`). See WEB.md, "Popups and confirmations". No page of the kit opens in one yet.
+- `/settings`, a page of tabs that modules add to with `SettingsGroups` (`auth/public.ts`), and its first tab, **Account**: name, timezone, email, password, and "Sign out other devices". A changed password ends every other session. The same over JSON under `/api/account`.
 
 ### Changed
 
@@ -58,7 +59,8 @@ The scaffolding commands are gone. They wrote whole modules from placeholder tem
 2. That alone changes nothing in your modules, unless a model has `@table(…)`: `generate` would write new files for it next to the old ones. Either remove the tag, and that model stays hand-written, or move the module over.
 3. To move a module over: tag its models (`@table(…)`, with the parentheses, and `@internal` where no request writes them), add `@unique(a, b)` / `@index(a, b)` for composite indexes you had added to a schema by hand, delete `infrastructure/schemas/<table>.ts` and the old `tests/fixtures/<Model>.generated.ts`, run `npm run generate -- <module>`, and replace the inline schemas, DTOs and `toModel` with imports. Fix what `npm run typecheck` reports. Store queries you had added to a generated fake go into a subclass.
 4. Run `npm run db:generate`: it must find no changes, except that a composite index may get a new name (`<table>_<columns>_unique` / `_idx`). Any other change means the model's tags don't describe your table yet.
-5. Take over `src/shared/auth`, `src/shared/ui`, `src/modules/auth` and `web/js/app.js`, and run `npm run db:generate` for the new `users` columns. They only add; existing rows need nothing.
+5. Take over the rest of `src/shared`, `src/modules/auth`, `web/`, `drizzle.config.ts`, `scripts/jobs.ts`, the `JobsModule` line in `src/AppModule.ts`, `src/main.ts` and the new lines of `.env.example`, merging what your app changed there (most likely `nav.hbs`, `main.hbs` and `app.css`), and install `sanitize-html` with its types. Run `npm run db:generate`: it adds the `users` columns and the tables `jobs` and `job_schedules`; existing rows need nothing.
+6. If the app has its own `GET /`, `/settings` or `/api/account`, keep one of the two. In your e2e specs, replace `page.on('dialog')` with `confirmIn`. If it keeps the `cms` module, clean the pages it already has (see **Security** above).
 
 ## [2.2.0] - 2026-12-14
 

@@ -1,5 +1,6 @@
 import { User } from '../../domain/models/User';
 import type { Sessions } from '../../../../shared/auth/Sessions';
+import type { PasswordHasher } from '../../application/services/PasswordHasher';
 import type { UserStore } from '../../infrastructure/stores/UserStore';
 
 export type UserParams = ConstructorParameters<typeof User>[0];
@@ -12,6 +13,12 @@ export function makeUser(over: Partial<UserParams> = {}): User {
 }
 
 export const fakeSessions = { issue: (id: number, ver: number) => `token:${id}:${ver}` } as unknown as Sessions;
+
+/** The hash of `x` is `h:x`. */
+export const fakeHasher = {
+  hash: async (password: string) => `h:${password}`,
+  verify: async (password: string, stored: string) => stored === `h:${password}`,
+} as unknown as PasswordHasher;
 
 /** In-memory `UserStore` with the methods the auth services use. */
 export class FakeUserStore {
@@ -36,6 +43,12 @@ export class FakeUserStore {
   }
   async update(id: number, data: Partial<UserParams>) {
     return this.replace(id, data);
+  }
+  async setPassword(id: number, passwordHash: string) {
+    return this.replace(id, { passwordHash, sessionVersion: (await this.findById(id))!.sessionVersion + 1 });
+  }
+  async endSessions(id: number) {
+    return this.replace(id, { sessionVersion: (await this.findById(id))!.sessionVersion + 1 });
   }
   protected replace(id: number, over: Partial<UserParams>): User | null {
     const old = this.users.find((u) => u.id === id);

@@ -31,6 +31,16 @@ Errors on web routes (HTML error pages, the 401 redirect) are handled by `WebExc
 </div>
 ```
 
+## The settings page
+
+`/settings` shows one tab per group (`/settings#<key>`; no tab row while there is only one). The kit registers `account`: name, timezone, email, password, "Sign out other devices" (JSON: `/api/account`). A module adds its own from `onModuleInit`, with `SettingsGroups` from `auth/public.ts`:
+
+```ts
+this.groups.register({ key: 'tags', title: 'Tags', order: 40, view: 'tag/views/settingsTags', data: (user) => this.tagSettings.forUser(user) });
+```
+
+The view is a fragment without an `<h1>`, always rendered on the server. Its ids are shared with the other groups, so start them with the key. A form in it saves in place: `hx-swap="none"`, `triggerEvents(res, ['tags-saved'], 'Tags saved.')`, and a block that re-reads itself on that event, as `auth/views/settingsAccount.hbs` does.
+
 ## Popups and confirmations
 
 One `<dialog id="popup">` (`components/popup.hbs`, scripts `popup-core.js`, `popup.js`) shows any page of the app. The server does not know about popups: a page opened in one is the same `@RenderX` response as for HTMX. The same address opened directly shows the full page.
@@ -83,7 +93,7 @@ A signed-in user lands on `MEMBER_HOME` (`src/shared/auth/memberHome.ts`) after 
 
 `GET /` shows visitors a landing page (`auth/views/landing.hbs`, with `APP_NAME` and `APP_TAGLINE`) and sends members to `MEMBER_HOME`. To show a member a page *at* `/`, register one from your module's `onModuleInit`: `homePages.use({ render: (user, query) => Promise<RenderView | RenderRedirect> })`, with `HomePages` from `auth/public.ts`; only then may `MEMBER_HOME` be `/`. `{{appName}}` is available in the layout and what it draws on a full page, not in views, which HTMX also renders in the browser: pass it in the data there.
 
-The session cookie is written and cleared only through `src/shared/auth/authCookie.ts`.
+A changed password and "Sign out other devices" bump `users.session_version`, which ends every earlier session; a plain logout only clears this browser's cookie. Hash and check passwords with `PasswordHasher` only. The session cookie is written and cleared only through `src/shared/auth/authCookie.ts`.
 
 `RolesGuard` is global (`APP_GUARD`). It reads `Authorization: Bearer <token>`, falling back to the `access_token` cookie, and always attempts to authenticate so `req.user` (and `user.isAdmin` in views) is populated even on public routes.
 

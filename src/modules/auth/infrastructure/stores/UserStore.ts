@@ -47,6 +47,15 @@ export class UserStore {
     return this.findById(id);
   }
 
+  /** Also ends every earlier session. */
+  async setPassword(id: number, passwordHash: string): Promise<User | null> {
+    await this.db
+      .update(users)
+      .set({ passwordHash, sessionVersion: sql`${users.sessionVersion} + 1` })
+      .where(eq(users.id, id));
+    return this.findById(id);
+  }
+
   /** Signs the user out everywhere: every token issued so far stops working. */
   async endSessions(id: number): Promise<User | null> {
     await this.db.update(users).set({ sessionVersion: sql`${users.sessionVersion} + 1` }).where(eq(users.id, id));

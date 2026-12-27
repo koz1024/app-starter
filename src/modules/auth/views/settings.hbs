@@ -1,0 +1,19 @@
+{{!-- Every group is in the page; settings-tabs.js shows the one named by the address hash. --}}
+<div class="page-header">
+  <h1>Settings</h1>
+</div>
+
+{{#if showTabs}}
+<nav class="settings-tabs" aria-label="Settings">
+  {{#each groups}}
+  <a class="settings-tabs__link{{#if @first}} is-active{{/if}}" href="#{{key}}" data-settings-tab="{{key}}"{{#if @first}} aria-current="true"{{/if}}>{{title}}</a>
+  {{/each}}
+</nav>
+{{/if}}
+
+{{#each groups}}
+<section id="{{key}}" class="settings-panel{{#if @first}} is-active{{/if}}" aria-label="{{title}}">
+  {{!-- The group's own view, already rendered (and escaped) on the server. --}}
+  {{{html}}}
+</section>
+{{/each}}

@@ -23,6 +23,8 @@ src/
     forms/        # form-parsing helpers for web controllers
     tests/support # helpers for the Playwright e2e specs
     html/         # cleaning of HTML that users write
+    csv/          # CSV text and downloads
+    http/         # larger JSON bodies on chosen paths
     jobs/         # database-backed job queue, schedules and worker (global)
     time/         # calendar dates, local time in a timezone
     ui/           # RenderX interceptor, error filter, layouts, shared components, /_partials
@@ -35,12 +37,13 @@ src/
       <Name>Module.ts
 web/                # served at /static — outside src, no compilation needed
   css/app.css
-  js/app.js         # registers shared partials + the HTMX hybrid-render extension
+  js/app.js         # registers shared partials + the HTMX hybrid-render extension; errors, toasts, navigation
+  js/popup*.js, confirm-dialog.js, menu.js, settings-tabs.js  # see WEB.md
 scripts/
   seed.ts           # creates the admin user from ADMIN_EMAIL / ADMIN_PASSWORD
   generate.ts       # `npm run generate` — writes the *.generated.ts files from the models (see below)
   generate/         # its implementation and tests
-  checkBoundaries.ts, verify.ts, test.ts, e2e.ts, usage.ts  # see the scripts table
+  checkBoundaries.ts, verify.ts, test.ts, e2e.ts, usage.ts, jobs.ts  # see the scripts table
 drizzle/            # generated SQL migrations + snapshots
 .claude/            # the agents and the groom-feature / implement-feature skills (see AGENTS.md)
 docs/system/        # the kit's docs; docs/app/ is the app's

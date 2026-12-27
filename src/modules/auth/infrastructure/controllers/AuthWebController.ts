@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { z } from 'zod/v4';
+import { MIN_PASSWORD_LENGTH } from '../../application/services/PasswordHasher';
 import { AuthService } from '../../application/services/AuthService';
 import { HomePages } from '../../application/home/HomePages';
 import { setAuthCookie, clearAuthCookie } from '../../../../shared/auth/authCookie';
@@ -24,7 +25,7 @@ import type { JwtUser } from '../../../../shared/auth/JwtUser';
 
 const RegisterSchema = z.object({
   email: z.string().min(1),
-  password: z.string().min(8),
+  password: z.string().min(MIN_PASSWORD_LENGTH),
   timezone: z.string().optional(),
 });
 
@@ -120,7 +121,7 @@ export class AuthWebController {
         layout: 'layouts/main',
         pageTitle: 'Register',
         formData: body,
-        flashError: 'Password must be at least 8 characters.',
+        flashError: `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`,
       });
     }
     try {

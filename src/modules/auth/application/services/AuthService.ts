@@ -3,8 +3,8 @@ import {
   ConflictException,
   UnauthorizedException,
 } from '@nestjs/common';
-import bcrypt from 'bcryptjs';
 import { UserStore } from '../../infrastructure/stores/UserStore';
+import { PasswordHasher } from './PasswordHasher';
 import { Timezone } from '../../domain/valueObjects/Timezone';
 import { Email } from '../../domain/valueObjects/Email';
 import { asBadRequest } from '../../../../shared/errors/domainErrors';
@@ -30,6 +30,7 @@ export class AuthService {
   constructor(
     private readonly userStore: UserStore,
     private readonly sessions: Sessions,
+    private readonly hasher: PasswordHasher,
   ) {}
 
   async register(dto: RegisterDto): Promise<{ token: string }> {
@@ -37,7 +38,7 @@ export class AuthService {
     const existing = await this.userStore.findByEmail(email.toString());
     if (existing) throw new ConflictException('Email already registered');
 
-    const passwordHash = await bcrypt.hash(dto.password, 12);
+    const passwordHash = await this.hasher.hash(dto.password);
     try {
       const user = await this.userStore.create({
         email: email.toString(),
@@ -57,7 +58,7 @@ export class AuthService {
     const user = await this.userStore.findByEmail(dto.email.trim());
     if (!user) throw new UnauthorizedException('Invalid credentials');
 
-    const valid = await bcrypt.compare(dto.password, user.passwordHash);
+    const valid = await this.hasher.verify(dto.password, user.passwordHash);
     if (!valid) throw new UnauthorizedException('Invalid credentials');
 
     // A known timezone is never overwritten; a missing one is filled from the browser.

@@ -59,10 +59,13 @@ export function staffApi(): Promise<JsonClient> {
   return login(ADMIN_EMAIL, ADMIN_PASSWORD);
 }
 
+/** The password of every `userApi()` user. */
+export const USER_PASSWORD = 'password-123';
+
 /** Registers a new user (role `user`) and logs in as them; `timezone` is what the browser would send. */
 export async function userApi(timezone?: string): Promise<JsonClient & { email: string }> {
   const email = `${unique('user')}@example.com`;
-  const password = 'password-123';
+  const password = USER_PASSWORD;
   const anon = await request.newContext({ baseURL: BASE_URL });
   const res = await anon.post('/api/auth/register', { data: { email, password, timezone } });
   if (!res.ok()) throw new Error(`register failed: ${res.status()} ${await res.text()}`);
