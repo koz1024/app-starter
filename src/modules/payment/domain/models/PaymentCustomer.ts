@@ -1,7 +1,7 @@
 /**
  * The provider's customer record for one payer, and the card they last paid with, so a
  * later charge can be made off-session (one click). One per (provider, payer).
- * @table(payment_customers)
+ * @table(payment_customers) @internal
  */
 export class PaymentCustomer {
   readonly id: number;

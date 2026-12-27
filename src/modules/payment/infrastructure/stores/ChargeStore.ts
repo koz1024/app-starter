@@ -3,11 +3,12 @@ import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, ne, or, s
 import { APP_DB } from '../../../../shared/persistence/PersistenceModule';
 import type { AppDb } from '../../../../shared/persistence/db';
 import { toDateOrNull } from '../../../../shared/persistence/sqlDate';
-import { charges } from '../schemas/charges';
-import { charge_events } from '../schemas/charge_events';
+import { charges } from '../schemas/charges.generated';
+import { charge_events } from '../schemas/charge_events.generated';
 import type { StatusCriterion } from '../../domain/services/effectiveChargeStatus';
-import { charge_items, type NewChargeItemRow } from '../schemas/charge_items';
-import { Charge } from '../../domain/models/Charge';
+import { charge_items, type NewChargeItemRow } from '../schemas/charge_items.generated';
+import type { Charge } from '../../domain/models/Charge';
+import { toCharge } from './Charge.generated';
 
 @Injectable()
 export class ChargeStore {
@@ -19,13 +20,13 @@ export class ChargeStore {
       .from(charges)
       .where(this.visible(ownerId))
       .orderBy(charges.createdAt);
-    return rows.map((r) => this.toModel(r));
+    return rows.map(toCharge);
   }
 
   async findById(id: number, ownerId?: number): Promise<Charge | null> {
     const rows = await this.db.select().from(charges)
       .where(and(eq(charges.id, id), this.visible(ownerId))).limit(1);
-    return rows[0] ? this.toModel(rows[0]) : null;
+    return rows[0] ? toCharge(rows[0]) : null;
   }
 
   async findPaginated(offset: number, limit: number, ownerId?: number): Promise<{ rows: Charge[]; total: number }> {
@@ -43,7 +44,7 @@ export class ChargeStore {
         .from(charges)
         .where(where),
     ]);
-    return { rows: rows.map((r) => this.toModel(r)), total: Number(countRows[0]?.count ?? 0) };
+    return { rows: rows.map(toCharge), total: Number(countRows[0]?.count ?? 0) };
   }
 
   /** A context's pending, non-deleted charges, oldest first. */
@@ -56,7 +57,7 @@ export class ChargeStore {
         isNull(charges.deletedAt),
       ))
       .orderBy(asc(charges.createdAt), asc(charges.id));
-    return rows.map((r) => this.toModel(r));
+    return rows.map(toCharge);
   }
 
   /** Every non-deleted charge of a context, whatever its status. */
@@ -68,21 +69,21 @@ export class ChargeStore {
         isNull(charges.deletedAt),
       ))
       .orderBy(charges.createdAt);
-    return rows.map((r) => this.toModel(r));
+    return rows.map(toCharge);
   }
 
   async findByProviderReference(providerReference: string): Promise<Charge | null> {
     const rows = await this.db.select().from(charges)
       .where(and(eq(charges.providerReference, providerReference), isNull(charges.deletedAt)))
       .limit(1);
-    return rows[0] ? this.toModel(rows[0]) : null;
+    return rows[0] ? toCharge(rows[0]) : null;
   }
 
   async findByPaymentReference(ref: string): Promise<Charge | null> {
     const rows = await this.db.select().from(charges)
       .where(and(eq(charges.paymentReference, ref), isNull(charges.deletedAt)))
       .limit(1);
-    return rows[0] ? this.toModel(rows[0]) : null;
+    return rows[0] ? toCharge(rows[0]) : null;
   }
 
   /**
@@ -112,7 +113,7 @@ export class ChargeStore {
         .offset(offset),
       this.db.select({ count: sql<number>`count(*)` }).from(charges).where(where),
     ]);
-    return { rows: rows.map((r) => this.toModel(r)), total: Number(countRows[0]?.count ?? 0) };
+    return { rows: rows.map(toCharge), total: Number(countRows[0]?.count ?? 0) };
   }
 
   /** Paid charges whose `paid_at` is in [from, to). Paid is always effectively paid, so no failure join. */
@@ -120,7 +121,7 @@ export class ChargeStore {
     const rows = await this.db.select().from(charges)
       .where(and(eq(charges.status, 'paid'), gte(charges.paidAt, from), lt(charges.paidAt, to), this.visible(ownerId)))
       .orderBy(asc(charges.paidAt), asc(charges.id));
-    return rows.map((r) => this.toModel(r));
+    return rows.map(toCharge);
   }
 
   /** Charges created in [from, to), grouped by stored status and whether a `failed` event ever happened. */
@@ -172,7 +173,7 @@ export class ChargeStore {
         .where(where),
     ]);
     return {
-      rows: rows.map((r) => ({ charge: this.toModel(r.charge), everFailed: Boolean(Number(r.everFailed)) })),
+      rows: rows.map((r) => ({ charge: toCharge(r.charge), everFailed: Boolean(Number(r.everFailed)) })),
       total: Number(countRows[0]?.count ?? 0),
     };
   }
@@ -188,7 +189,7 @@ export class ChargeStore {
     const rows = await this.db.select().from(charges)
       .where(and(eq(charges.subscriptionId, subscriptionId), eq(charges.kind, 'renewal'), this.visible(ownerId)))
       .orderBy(desc(charges.createdAt), desc(charges.id));
-    return rows.map((r) => this.toModel(r));
+    return rows.map(toCharge);
   }
 
   /** Per payer: their latest charge and how many are paid, over the charges `visible` to the owner. */
@@ -231,7 +232,7 @@ export class ChargeStore {
         .offset(offset),
       this.db.select({ count: sql<number>`count(*)` }).from(charges).where(where),
     ]);
-    return { rows: rows.map((r) => this.toModel(r)), total: Number(countRows[0]?.count ?? 0) };
+    return { rows: rows.map(toCharge), total: Number(countRows[0]?.count ?? 0) };
   }
 
   async create(data: typeof charges.$inferInsert): Promise<Charge> {
@@ -295,29 +296,5 @@ export class ChargeStore {
     return ownerId === undefined
       ? eq(charges.id, id)
       : and(eq(charges.id, id), eq(charges.ownerId, ownerId));
-  }
-
-  private toModel(row: typeof charges.$inferSelect): Charge {
-    return new Charge({
-      id: row.id,
-      contextType: row.contextType,
-      contextId: row.contextId,
-      metadata: row.metadata,
-      payerId: row.payerId,
-      priceId: row.priceId,
-      providerId: row.providerId,
-      amount: row.amount,
-      currencyCode: row.currencyCode,
-      status: row.status,
-      kind: row.kind,
-      providerReference: row.providerReference,
-      paymentReference: row.paymentReference,
-      refundState: row.refundState,
-      paidAt: row.paidAt,
-      subscriptionId: row.subscriptionId,
-      ownerId: row.ownerId,
-      createdAt: row.createdAt,
-      updatedAt: row.updatedAt,
-    });
   }
 }

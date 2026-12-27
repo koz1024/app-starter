@@ -9,44 +9,12 @@ import {
   ParseIntPipe,
   BadRequestException,
 } from '@nestjs/common';
-import { z } from 'zod/v4';
 import { PriceService } from '../../application/services/PriceService';
 import { Roles } from '../../../../shared/auth/Roles.decorator';
 import { CurrentUser } from '../../../../shared/auth/CurrentUser.decorator';
 import { ownerScope } from '../../../../shared/auth/ownerScope';
 import type { JwtUser } from '../../../../shared/auth/JwtUser';
-
-const CreatePriceSchema = z.object({
-  productId:            z.number(),
-  providerId:           z.number(),
-  oldPrice:             z.string().max(255).nullable().optional(),
-  pricingType:          z.string().max(255).optional(),
-  currentPrice:         z.string().max(255),
-  expiresAt:            z.coerce.date().nullable().optional(),
-  countdownSeconds:     z.number().nullable().optional(),
-  regularPrice:         z.string().max(255),
-  currencyCode:         z.string().max(3).regex(/[A-Z]{3}/),
-  currencySymbol:       z.string().max(16),
-  billingInterval:      z.string().max(8).regex(/^day$|^week$|^month$|^year$/).nullable().optional(),
-  billingIntervalCount: z.number().min(1).nullable().optional(),
-  trialDays:            z.number().min(1).max(730).nullable().optional(),
-});
-
-const UpdatePriceSchema = z.object({
-  productId:            z.number().optional(),
-  providerId:           z.number().optional(),
-  oldPrice:             z.string().max(255).nullable().optional(),
-  pricingType:          z.string().max(255).optional(),
-  currentPrice:         z.string().max(255).optional(),
-  expiresAt:            z.coerce.date().nullable().optional(),
-  countdownSeconds:     z.number().nullable().optional(),
-  regularPrice:         z.string().max(255).optional(),
-  currencyCode:         z.string().max(3).regex(/[A-Z]{3}/).optional(),
-  currencySymbol:       z.string().max(16).optional(),
-  billingInterval:      z.string().max(8).regex(/^day$|^week$|^month$|^year$/).nullable().optional(),
-  billingIntervalCount: z.number().min(1).nullable().optional(),
-  trialDays:            z.number().min(1).max(730).nullable().optional(),
-});
+import { CreatePriceSchema, UpdatePriceSchema } from './Price.generated';
 
 @Controller('api/prices')
 export class PriceApiController {

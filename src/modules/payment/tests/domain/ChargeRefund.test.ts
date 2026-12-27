@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeRefund } from '../fixtures/refunds';
+import { makeChargeRefund as makeRefund } from '../fixtures/ChargeRefund.generated';
 
 describe('ChargeRefund', () => {
   it('keeps the amount as money and an item-less (amount-only) refund as null', () => {

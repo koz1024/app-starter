@@ -1,5 +1,40 @@
 # Changelog
 
+## [3.0.0] - 2026-12-25
+
+The scaffolding commands are gone. They wrote whole modules from placeholder templates that then had to be rewritten: in one app built on the kit, about a quarter of the scaffolded lines survived (all of the schemas, 92% of the fixtures, but 13% of the services and 4% of the views and tests), and running `generate` again on a finished app created files nobody wanted and broke its types. What helped is kept and made safe to run; the rest is replaced by an example to follow.
+
+### Breaking
+
+- `npm run scaffold` (`module` and `generate`) and `scripts/templates/` are removed. `npm run generate [-- <module>…]` replaces `scaffold generate`; nothing replaces `scaffold module`.
+- The generator writes only `*.generated.ts` files and never touches another file. The Zod schemas, DTOs and the row mapping, which used to be spliced into controllers, services and stores, are now files of their own that those import.
+- Only models tagged `@table(…)` are generated. Without the tag a model is hand-written and skipped.
+- An unknown tag, or a tag without its `(…)` argument, is an error. It used to be ignored.
+- The generated table is exported under the table's name from `<table>.generated.ts` (in `payment`: `providers` is now `payment_providers`). Table names in the database are unchanged.
+- `Fake<Model>Store.update()` clears a nullable field on `null`, and keeps the fields it isn't given.
+
+### Added
+
+- The standard module, `docs/system/standard-module/`: a complete example module (model, service, store, controllers, views, events, unit and e2e tests) that is typechecked and tested with the rest, with a README that says what to notice in each file and covers the common variations. It is the pattern for new code; modules in `src/modules` no longer are.
+- `npm run check:generated`: fails when a generated file is out of date, edited by hand or left over. The unit tests check the same.
+- Tags: `@index`, `@datetime`, `@mediumtext` and `@sample` on fields; `@internal`, `@unique(a, b)` and `@index(a, b)` on classes.
+- `@pattern` may contain groups, and `@default` is read as the type of its field.
+- Unit tests for the generator (`scripts/generate/tests`).
+- `toBoolean` in `src/shared/forms/formParse.ts`.
+
+### Changed
+
+- `payment` and `integration` use the generated files. Their behaviour and tables are the same.
+- `npm test`, `test:scoped` and `test:changed` also cover `scripts/` and the standard module.
+- The docs, `AGENTS.md`, the agents (`architect`, `developer`, `reviewer`, `tester`) and the skills follow the new flow: they work from the standard module, create only the files a feature needs, and run `check:generated` with the other checks.
+
+### Upgrading an app
+
+1. Take over `scripts/`, `docs/system/`, `.claude/`, `AGENTS.md`, `src/shared/forms/formParse.ts`, `src/shared/tests/support/definedOnly.ts`, and the changed lines of `package.json` and `tsconfig.json`.
+2. That alone changes nothing in your modules, unless a model has `@table(…)`: `generate` would write new files for it next to the old ones. Either remove the tag, and that model stays hand-written, or move the module over.
+3. To move a module over: tag its models (`@table(…)`, with the parentheses, and `@internal` where no request writes them), add `@unique(a, b)` / `@index(a, b)` for composite indexes you had added to a schema by hand, delete `infrastructure/schemas/<table>.ts` and the old `tests/fixtures/<Model>.generated.ts`, run `npm run generate -- <module>`, and replace the inline schemas, DTOs and `toModel` with imports. Fix what `npm run typecheck` reports. Store queries you had added to a generated fake go into a subclass.
+4. Run `npm run db:generate`: it must find no changes, except that a composite index may get a new name (`<table>_<columns>_unique` / `_idx`). Any other change means the model's tags don't describe your table yet.
+
 ## [2.2.0] - 2026-12-14
 
 ### Added

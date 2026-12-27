@@ -4,7 +4,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { IntegrationService } from '../../application/services/IntegrationService';
 import type { IntegrationStore } from '../../infrastructure/stores/IntegrationStore';
 import type { SecretBox } from '../../../../shared/crypto/SecretBox';
-import { makeIntegration, TestIntegrationStore, FIXTURE_OWNER_ID } from '../fixtures/integrations';
+import { makeIntegration, FakeIntegrationStore, FIXTURE_OWNER_ID } from '../fixtures/integrations';
 import type { JwtUser } from '../../../../shared/auth/JwtUser';
 
 const owner: JwtUser = { sub: FIXTURE_OWNER_ID, email: 'owner@example.com', role: 'user' };
@@ -26,11 +26,11 @@ class FakeSecretBox {
 }
 
 describe('IntegrationService', () => {
-  let store: TestIntegrationStore;
+  let store: FakeIntegrationStore;
   let service: IntegrationService;
 
   beforeEach(() => {
-    store = new TestIntegrationStore();
+    store = new FakeIntegrationStore();
     service = new IntegrationService(store as unknown as IntegrationStore, new FakeSecretBox() as unknown as SecretBox);
   });
 

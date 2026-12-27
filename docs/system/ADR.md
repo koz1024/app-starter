@@ -1,6 +1,8 @@
 
 ## The What
 
+> The original design, kept as the record of why. Superseded since: the `scaffold module` / `scaffold generate` scripts and their templates described here were replaced in 3.0.0 by `npm run generate` ([GENERATOR.md](GENERATOR.md)) and the [standard module](standard-module/README.md); [CHANGELOG.md](CHANGELOG.md) says why.
+
 1. NestJS as a backend
 2. Drizzle as a query builder
 3. SSR/CSR mixed approach: HBS, HTMX with extension, Nest's interceptor (see below)

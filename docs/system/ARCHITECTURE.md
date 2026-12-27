@@ -4,7 +4,7 @@ Layers, module boundaries, validation layers and code conventions of the starter
 
 ## Architecture constraints
 
-Layers, and the only direction dependencies may point (`infrastructure` → `application` → `domain`):
+Layers, and the only direction dependencies may point (`infrastructure` → `application` → `domain`). The [standard module](standard-module/README.md) shows a file of each kind:
 
 - `domain/` — pure TS models and value objects. Business rules and invariants live here. No framework imports.
 - `application/services/` — orchestration: calls stores, enforces ownership, composes domain operations.
@@ -26,8 +26,8 @@ Cross-cutting code belongs in `src/shared/` (`auth/`, `persistence/`, `ui/`, `ev
 
 ### Adding a module
 
-1. `npm run scaffold -- module <name>`, then write the models and run `generate` as in [WORKFLOW.md](WORKFLOW.md). `drizzle.config.ts` picks up every module's `infrastructure/schemas/*.ts` by glob.
-2. Add `public.ts` with only what others need. `scaffold` registers the module in `src/AppModule.ts`.
+1. Write the models, run `npm run generate -- <name>`, and write the other files after the [standard module](standard-module/README.md), as in [WORKFLOW.md](WORKFLOW.md). `drizzle.config.ts` picks up every module's `infrastructure/schemas/*.ts` by glob.
+2. Register the module in `src/AppModule.ts`. Add `public.ts` with only what others need, when others need something.
 3. Add a nav link in `src/shared/ui/views/components/nav.hbs`, and a row to the module map in [docs/app/architecture.md](../app/architecture.md).
 4. Run `npm run check:boundaries`.
 
@@ -35,7 +35,7 @@ Cross-cutting code belongs in `src/shared/` (`auth/`, `persistence/`, `ui/`, `ev
 
 Conflating these is the most common mistake in this codebase:
 
-- **Structural validation** — "is `age` a number", "is `title` a non-empty string ≤ 255 chars". Zod schemas in controllers, via `.safeParse(body)` in the handler. Keep them dumb: shapes and types only. These are generated; don't hand-write them.
+- **Structural validation** — "is `age` a number", "is `title` a non-empty string ≤ 255 chars". Zod schemas in controllers, via `.safeParse(body)` in the handler. Keep them dumb: shapes and types only. They are generated (`<Model>.generated.ts`, next to the controllers); extend them for a field that isn't on the model, don't rewrite them.
 - **Business rule validation** — "a user must be 18+", "a page can't be published without a `publishedAt`". Belongs in the domain model (or the service orchestrating it), so it holds regardless of entry point.
 
 There is deliberately no global `ValidationPipe` and no `class-validator`: Web controllers return `422` with `{ errors }` so a form can re-render inline, while API controllers throw `BadRequestException` for a standard `400`. Per-handler `safeParse` keeps that branch explicit. Don't add DTO classes or a global pipe.
@@ -43,6 +43,7 @@ There is deliberately no global `ValidationPipe` and no `class-validator`: Web c
 ## Code conventions
 
 - ESM (`"type": "module"`), TypeScript, 2-space indent, single quotes.
-- `PascalCase.ts` for classes (`PageService.ts`). Generated Drizzle schema files are named after the table exactly as tagged with `@table`, and export that same name: `pages.ts`, but `order_items.ts` for `@table(order_items)` — so multi-word tables give `snake_case.ts`, not camelCase.
+- `PascalCase.ts` for classes (`BookmarkService.ts`). A Drizzle schema file is named after its table and exports that same name: `order_items.generated.ts` for `@table(order_items)`, or `order_items.ts` when hand-written.
+- `*.generated.ts` belongs to the generator: never edit one, never give a file of your own that name.
 - swc compiles; there is no `ts-node` or webpack. `tsx` runs one-off scripts.
 - Don't add a frontend build step, a bundler, or a second template engine — the no-bundler constraint is deliberate (see [ADR.md](ADR.md)).

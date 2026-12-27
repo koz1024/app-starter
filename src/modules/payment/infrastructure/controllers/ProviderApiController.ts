@@ -17,21 +17,9 @@ import { Roles } from '../../../../shared/auth/Roles.decorator';
 import { CurrentUser } from '../../../../shared/auth/CurrentUser.decorator';
 import { ownerScope } from '../../../../shared/auth/ownerScope';
 import type { JwtUser } from '../../../../shared/auth/JwtUser';
+import { CreateProviderSchema, UpdateProviderSchema } from './Provider.generated';
 
-const CreateProviderSchema = z.object({
-  name:   z.string().min(1).max(255),
-  type:   z.string().max(255).optional(),
-  config: z.string(),
-});
-
-const UpdateProviderSchema = z.object({
-  name:   z.string().min(1).max(255).optional(),
-  type:   z.string().max(255).optional(),
-  config: z.string().optional(),
-});
-
-// The keys are never DTO fields (the service seals them, they are never stored raw), so they are
-// added outside the two generated schemas above, where a `generate` re-run can't drop them.
+// The keys are not model fields (the service seals them, they are never stored raw), so they are added here.
 // Write-only: no response ever carries them back.
 const ProviderKeyFields = {
   secretKey:     z.string().max(255).optional(),

@@ -2,8 +2,9 @@ import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, isNull, like, sql } from 'drizzle-orm';
 import { APP_DB } from '../../../../shared/persistence/PersistenceModule';
 import type { AppDb } from '../../../../shared/persistence/db';
-import { integrations } from '../schemas/integrations';
-import { Integration } from '../../domain/models/Integration';
+import { integrations } from '../schemas/integrations.generated';
+import type { Integration } from '../../domain/models/Integration';
+import { toIntegration } from './Integration.generated';
 
 @Injectable()
 export class IntegrationStore {
@@ -15,13 +16,13 @@ export class IntegrationStore {
       .from(integrations)
       .where(this.visible(ownerId))
       .orderBy(integrations.createdAt);
-    return rows.map((r) => this.toModel(r));
+    return rows.map(toIntegration);
   }
 
   async findById(id: number, ownerId?: number): Promise<Integration | null> {
     const rows = await this.db.select().from(integrations)
       .where(and(eq(integrations.id, id), this.visible(ownerId))).limit(1);
-    return rows[0] ? this.toModel(rows[0]) : null;
+    return rows[0] ? toIntegration(rows[0]) : null;
   }
 
   async findPaginated(offset: number, limit: number, ownerId?: number): Promise<{ rows: Integration[]; total: number }> {
@@ -39,7 +40,7 @@ export class IntegrationStore {
         .from(integrations)
         .where(where),
     ]);
-    return { rows: rows.map((r) => this.toModel(r)), total: Number(countRows[0]?.count ?? 0) };
+    return { rows: rows.map(toIntegration), total: Number(countRows[0]?.count ?? 0) };
   }
 
   async searchByName(query: string, limit: number, ownerId?: number): Promise<Integration[]> {
@@ -52,7 +53,7 @@ export class IntegrationStore {
       .where(where)
       .orderBy(integrations.createdAt)
       .limit(limit);
-    return rows.map((r) => this.toModel(r));
+    return rows.map(toIntegration);
   }
 
   async create(data: typeof integrations.$inferInsert): Promise<Integration> {
@@ -84,19 +85,5 @@ export class IntegrationStore {
     return ownerId === undefined
       ? eq(integrations.id, id)
       : and(eq(integrations.id, id), eq(integrations.ownerId, ownerId));
-  }
-
-  private toModel(row: typeof integrations.$inferSelect): Integration {
-    return new Integration({
-      id: row.id,
-      name: row.name,
-      type: row.type,
-      settings: row.settings,
-      secret: row.secret,
-      secretHint: row.secretHint,
-      ownerId: row.ownerId,
-      createdAt: row.createdAt,
-      updatedAt: row.updatedAt,
-    });
   }
 }

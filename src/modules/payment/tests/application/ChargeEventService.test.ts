@@ -1,7 +1,7 @@
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { ChargeEventService } from '../../application/services/ChargeEventService';
-import { FakeChargeEventStore } from '../fixtures/ChargeEvent.generated';
+import { FakeChargeEventStore } from '../fixtures/payment';
 import type { ChargeEventStore } from '../../infrastructure/stores/ChargeEventStore';
 
 describe('ChargeEventService', () => {

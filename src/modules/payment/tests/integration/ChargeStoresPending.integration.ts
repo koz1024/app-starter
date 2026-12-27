@@ -13,8 +13,8 @@ import { eq, inArray } from 'drizzle-orm';
 import type { AppDb } from '../../../../shared/persistence/db';
 import { ChargeStore } from '../../infrastructure/stores/ChargeStore';
 import { ChargeItemStore } from '../../infrastructure/stores/ChargeItemStore';
-import { charges } from '../../infrastructure/schemas/charges';
-import { charge_items } from '../../infrastructure/schemas/charge_items';
+import { charges } from '../../infrastructure/schemas/charges.generated';
+import { charge_items } from '../../infrastructure/schemas/charge_items.generated';
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error('DATABASE_URL is not set');

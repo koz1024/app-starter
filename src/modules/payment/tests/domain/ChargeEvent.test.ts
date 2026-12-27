@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { ChargeEventStore } from '../../infrastructure/stores/ChargeEventStore';
-import { FakeChargeEventStore } from '../fixtures/ChargeEvent.generated';
+import { FakeChargeEventStore } from '../fixtures/payment';
 
 describe('ChargeEventStore', () => {
   it('exposes insert and listByChargeId only (append-only)', () => {

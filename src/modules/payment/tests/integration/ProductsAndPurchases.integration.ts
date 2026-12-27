@@ -16,11 +16,11 @@ import { ChargeItemStore } from '../../infrastructure/stores/ChargeItemStore';
 import { PriceStore } from '../../infrastructure/stores/PriceStore';
 import { ProductStore } from '../../infrastructure/stores/ProductStore';
 import { PurchaseStore } from '../../infrastructure/stores/PurchaseStore';
-import { charges } from '../../infrastructure/schemas/charges';
-import { charge_items } from '../../infrastructure/schemas/charge_items';
-import { prices } from '../../infrastructure/schemas/prices';
-import { products } from '../../infrastructure/schemas/products';
-import { purchases } from '../../infrastructure/schemas/purchases';
+import { charges } from '../../infrastructure/schemas/charges.generated';
+import { charge_items } from '../../infrastructure/schemas/charge_items.generated';
+import { prices } from '../../infrastructure/schemas/prices.generated';
+import { products } from '../../infrastructure/schemas/products.generated';
+import { purchases } from '../../infrastructure/schemas/purchases.generated';
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error('DATABASE_URL is not set');

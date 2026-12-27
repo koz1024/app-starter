@@ -1,6 +1,6 @@
 # Rendering and auth
 
-How a web handler turns data into HTML or a JSON template, and how access is decided. Read it before writing or testing a controller or a view.
+How a web handler turns data into HTML or a JSON template, and how access is decided. Read it before writing or testing a controller or a view. The [standard module](standard-module/README.md) has a web controller and its four views.
 
 ## Rendering: `@RenderX`, one template, two paths
 
@@ -23,4 +23,4 @@ Errors on web routes (HTML error pages, the 401 redirect) are handled by `WebExc
 
 Use `@CurrentUser()` to reach the JWT user. An `@owner` field is assigned from `user.sub` on create and is never accepted from a request body.
 
-Generated service and store methods take an optional `ownerId`. When it is passed, list/search are filtered to that owner and get/update/delete return 404 if the row is not theirs. Omit it for unscoped access (public resources, or an admin). Controllers pass `ownerScope(user)` from `src/shared/auth/ownerScope.ts` — `undefined` for admins, `user.sub` otherwise.
+Service and store methods on an owned model take an optional `ownerId`, as in the [standard module](standard-module/README.md). When it is passed, list/search are filtered to that owner and get/update/delete return 404 if the row is not theirs. Omit it for unscoped access (public resources, or an admin). Controllers pass `ownerScope(user)` from `src/shared/auth/ownerScope.ts` — `undefined` for admins, `user.sub` otherwise.

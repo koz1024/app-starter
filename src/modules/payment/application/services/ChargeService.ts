@@ -4,14 +4,6 @@ import { ChargeItemStore } from '../../infrastructure/stores/ChargeItemStore';
 import { Charge } from '../../domain/models/Charge';
 import { ChargeItem } from '../../domain/models/ChargeItem';
 
-export interface CreateChargeDto {
-  ownerId: number;
-}
-
-export interface UpdateChargeDto {
-
-}
-
 export interface RecordChargeInput {
   contextType: string;
   contextId: number;

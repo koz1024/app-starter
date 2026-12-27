@@ -2,22 +2,9 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { ProviderStore } from '../../infrastructure/stores/ProviderStore';
 import { Provider } from '../../domain/models/Provider';
 import { ProviderCredentials, type ProviderKeys } from './ProviderCredentials';
+import type { CreateProviderDto, UpdateProviderDto } from '../dto/Provider.generated';
 
-export interface CreateProviderDto {
-  name: string;
-  type?: string;
-  config: string;
-  ownerId: number;
-}
-
-export interface UpdateProviderDto {
-  name?: string;
-  type?: string;
-  config?: string;
-}
-
-// The keys are never DTO fields (they are sealed, never stored raw), so they ride outside the
-// generated DTO blocks above, where a `generate` re-run can't drop them.
+// The keys are not model fields (they are sealed, never stored raw), so they are added here.
 export type CreateProviderInput = CreateProviderDto & ProviderKeys;
 export type UpdateProviderInput = UpdateProviderDto & ProviderKeys;
 

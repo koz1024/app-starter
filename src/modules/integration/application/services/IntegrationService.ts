@@ -6,20 +6,9 @@ import type { IntegrationKind } from '../../domain/valueObjects/IntegrationKind'
 import { parseIntegrationSettings } from '../../domain/valueObjects/settings/parseIntegrationSettings';
 import { SecretBox } from '../../../../shared/crypto/SecretBox';
 import { asBadRequest, requireText } from '../../../../shared/errors/domainErrors';
+import type { CreateIntegrationDto, UpdateIntegrationDto } from '../dto/Integration.generated';
 
-export interface CreateIntegrationDto {
-  name: string;
-  type: string;
-  settings: string;
-  ownerId: number;
-}
-
-export interface UpdateIntegrationDto {
-  name?: string;
-  settings?: string;
-}
-
-/** `apiKey` never round-trips through the generated DTO — it's sealed, never stored raw. */
+/** `apiKey` is not a model field: the service seals it, it's never stored raw. */
 export interface CreateIntegrationInput extends CreateIntegrationDto {
   apiKey: string;
 }

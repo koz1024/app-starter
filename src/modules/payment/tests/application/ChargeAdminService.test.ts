@@ -8,7 +8,7 @@ import type { ChargeItemStore } from '../../infrastructure/stores/ChargeItemStor
 import type { ChargeRefundStore } from '../../infrastructure/stores/ChargeRefundStore';
 import type { PriceStore } from '../../infrastructure/stores/PriceStore';
 import { makeCharge } from '../fixtures/Charge.generated';
-import { makeRefund } from '../fixtures/refunds';
+import { makeChargeRefund as makeRefund } from '../fixtures/ChargeRefund.generated';
 import { chargeItem, FakeChargeItemStore, FakeChargeRefundStore, FakeChargeStore, product } from '../fixtures/payment';
 
 function build() {

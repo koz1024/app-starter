@@ -31,8 +31,8 @@ import {
   SUBSCRIPTION_CANCELED, SUBSCRIPTION_ENDED, SUBSCRIPTION_PAYMENT_FAILED,
   type SubscriptionCanceled, type SubscriptionEnded, type SubscriptionPaymentFailed,
 } from '../../public';
-import { charges } from '../../infrastructure/schemas/charges';
-import { subscriptions } from '../../infrastructure/schemas/subscriptions';
+import { charges } from '../../infrastructure/schemas/charges.generated';
+import { subscriptions } from '../../infrastructure/schemas/subscriptions.generated';
 import { testCredentials } from '../fixtures/credentials';
 
 const url = process.env.DATABASE_URL;

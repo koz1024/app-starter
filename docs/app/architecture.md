@@ -23,7 +23,3 @@ This app's modules, who may depend on whom, its events and its cross-boundary po
 ## Ports
 
 None yet.
-
-## Traps when running `generate` here
-
-None yet beyond the kit's ([GENERATOR.md](../system/GENERATOR.md#traps-when-running-generate)).

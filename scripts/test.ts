@@ -2,7 +2,8 @@
  * Scoped, quiet unit-test runner. Prints a one-line result and, on failure, only the
  * failing tests (without Node-internal stack frames).
  *
- *   npm run -s test:changed             modules with uncommitted changes (everything if src/shared changed)
+ *   npm run -s test:changed             modules with uncommitted changes (everything if src/shared, scripts
+ *                                       or the standard module changed)
  *   npm run -s test:scoped -- cms auth  those modules' tests (`shared` = src/shared)
  *   npm run -s test:scoped              the whole suite (same files as `npm test`)
  *
@@ -14,7 +15,13 @@ import path from 'node:path';
 import { ROOT, STATE_DIR } from './lib/verifyEnv';
 
 const MAX_LINES = 120;
-const WHOLE = 'src/{modules,shared}/**/tests/**/*.test.ts';
+const WHOLE = [
+  'src/{modules,shared}/**/tests/**/*.test.ts',
+  'scripts/**/tests/**/*.test.ts',
+  'docs/system/standard-module/modules/**/tests/**/*.test.ts',
+];
+/** A change here can break any test. */
+const COMMON = ['src/shared/', 'scripts/', 'docs/system/standard-module/'];
 const modulesDir = path.join(ROOT, 'src/modules');
 const modules = () => fs.readdirSync(modulesDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
 
@@ -28,10 +35,11 @@ function changedPaths(): string[] {
 }
 
 function plan(args: string[]): { globs: string[]; label: string } | { error: string } | null {
-  if (args.length === 0 || args[0] === '--all') return { globs: [WHOLE], label: 'whole suite' };
+  if (args.length === 0 || args[0] === '--all') return { globs: WHOLE, label: 'whole suite' };
   if (args[0] === '--changed') {
     const paths = changedPaths();
-    if (paths.some((p) => p.startsWith('src/shared/'))) return { globs: [WHOLE], label: 'whole suite (src/shared changed)' };
+    const common = COMMON.find((dir) => paths.some((p) => p.startsWith(dir)));
+    if (common) return { globs: WHOLE, label: `whole suite (${common.replace(/\/$/, '')} changed)` };
     const changed = [...new Set(paths.map((p) => p.match(/^src\/modules\/([^/]+)\//)?.[1]).filter((m): m is string => !!m))].sort();
     if (changed.length === 0) return null;
     return { globs: changed.map((m) => `src/modules/${m}/**/tests/**/*.test.ts`), label: `changed modules: ${changed.join(' ')}` };

@@ -11,7 +11,6 @@ import {
   Res,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { z } from 'zod/v4';
 import { PriceService } from '../../application/services/PriceService';
 import { ProviderService } from '../../application/services/ProviderService';
 import { ProductService } from '../../application/services/ProductService';
@@ -22,38 +21,7 @@ import { ownerScope } from '../../../../shared/auth/ownerScope';
 import { RenderX } from '../../../../shared/ui/render-x.interceptor';
 import type { JwtUser } from '../../../../shared/auth/JwtUser';
 import { domainErrorToFields, emptyToNullFields } from './formParse';
-
-const CreatePriceSchema = z.object({
-  productId:            z.coerce.number(),
-  providerId:           z.coerce.number(),
-  oldPrice:             z.string().max(255).nullable().optional(),
-  pricingType:          z.string().max(255).optional(),
-  currentPrice:         z.string().max(255),
-  expiresAt:            z.coerce.date().nullable().optional(),
-  countdownSeconds:     z.coerce.number().nullable().optional(),
-  regularPrice:         z.string().max(255),
-  currencyCode:         z.string().max(3).regex(/[A-Z]{3}/),
-  currencySymbol:       z.string().max(16),
-  billingInterval:      z.string().max(8).regex(/^day$|^week$|^month$|^year$/).nullable().optional(),
-  billingIntervalCount: z.coerce.number().min(1).nullable().optional(),
-  trialDays:            z.coerce.number().min(1).max(730).nullable().optional(),
-});
-
-const UpdatePriceSchema = z.object({
-  productId:            z.coerce.number().optional(),
-  providerId:           z.coerce.number().optional(),
-  oldPrice:             z.string().max(255).nullable().optional(),
-  pricingType:          z.string().max(255).optional(),
-  currentPrice:         z.string().max(255).optional(),
-  expiresAt:            z.coerce.date().nullable().optional(),
-  countdownSeconds:     z.coerce.number().nullable().optional(),
-  regularPrice:         z.string().max(255).optional(),
-  currencyCode:         z.string().max(3).regex(/[A-Z]{3}/).optional(),
-  currencySymbol:       z.string().max(16).optional(),
-  billingInterval:      z.string().max(8).regex(/^day$|^week$|^month$|^year$/).nullable().optional(),
-  billingIntervalCount: z.coerce.number().min(1).nullable().optional(),
-  trialDays:            z.coerce.number().min(1).max(730).nullable().optional(),
-});
+import { CreatePriceFormSchema, UpdatePriceFormSchema } from './Price.generated';
 
 function canEditPrice(user: JwtUser | undefined, price: Price): boolean {
   return !!user && (user.role === 'admin' || user.sub === price.ownerId);
@@ -168,7 +136,7 @@ export class PriceWebController {
   @Post()
   @Roles('authenticated')
   async create(@Body() body: unknown, @CurrentUser() user: JwtUser, @Res() res: Response) {
-    const parsed = CreatePriceSchema.safeParse(normalizePriceBody(body));
+    const parsed = CreatePriceFormSchema.safeParse(normalizePriceBody(body));
     if (!parsed.success) {
       return res.status(422).json({ errors: parsed.error.flatten().fieldErrors });
     }
@@ -187,7 +155,7 @@ export class PriceWebController {
   @Put(':id')
   @Roles('owner')
   async update(@Param('id', ParseIntPipe) id: number, @Body() body: unknown, @CurrentUser() user: JwtUser, @Res() res: Response) {
-    const parsed = UpdatePriceSchema.safeParse(normalizePriceBody(body));
+    const parsed = UpdatePriceFormSchema.safeParse(normalizePriceBody(body));
     if (!parsed.success) {
       return res.status(422).json({ errors: parsed.error.flatten().fieldErrors });
     }

@@ -31,17 +31,17 @@ The app listens on `http://localhost:<PORT>` (default `3000`). Visit `/pages` (p
 Work goes through two Claude Code skills (see [AGENTS.md](AGENTS.md)):
 
 1. `/groom-feature <idea>`: interviews you about the feature, has the `architect` agent design it, and writes a numbered spec to `docs/app/features/NNN-<slug>.md`.
-2. `/implement-feature NNN`: the `developer` agent builds it (models, `scaffold generate`, the hand-written code, unit tests), the `reviewer` checks the diff, and the `tester` verifies every acceptance criterion against a throwaway database with Playwright specs. `npm run usage` then shows what the run cost.
+2. `/implement-feature NNN`: the `developer` agent builds it (models, `npm run generate`, the hand-written code, unit tests), the `reviewer` checks the diff, and the `tester` verifies every acceptance criterion against a throwaway database with Playwright specs. `npm run usage` then shows what the run cost.
 
 A prompt that asks for a change without one of the two skills is refused unless it says it overrides that rule.
 
-By hand, the generator flow is:
+By hand:
 
-1. `npm run scaffold module <modulename>`
-2. Write the models and value objects (only them)
-3. `npm run scaffold generate <modulename>`
-4. Adjust the UI and the placeholder code `generate` leaves (see [docs/system/WORKFLOW.md](docs/system/WORKFLOW.md))
-5. `npm run typecheck && npm run check:boundaries && npm test`
+1. Write the models and value objects in `src/modules/<name>/domain/`
+2. `npm run generate -- <name>` (table, row mapping, DTOs, Zod schemas, test fixtures)
+3. Write the store, service, controllers, views and tests after the [standard module](docs/system/standard-module/README.md)
+4. Register the module in `src/AppModule.ts` and add a nav link (all steps: [docs/system/WORKFLOW.md](docs/system/WORKFLOW.md))
+5. `npm run typecheck && npm run check:boundaries && npm run check:generated && npm test`
 6. `npm run verify:up`, `npm run -s e2e`, `npm run verify:down` (needs Docker, and `npx playwright install chromium` once)
 
 ## License

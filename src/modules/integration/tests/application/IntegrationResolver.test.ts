@@ -7,7 +7,7 @@ import { PlatformIntegrations } from '../../application/services/PlatformIntegra
 import { IntegrationNotConfiguredError } from '../../application/services/IntegrationErrors';
 import type { IntegrationStore } from '../../infrastructure/stores/IntegrationStore';
 import type { SecretBox } from '../../../../shared/crypto/SecretBox';
-import { makeIntegration, TestIntegrationStore, FIXTURE_OWNER_ID } from '../fixtures/integrations';
+import { makeIntegration, FakeIntegrationStore, FIXTURE_OWNER_ID } from '../fixtures/integrations';
 
 class FakeSecretBox {
   seal(plain: string): string { return `sealed:${plain}`; }
@@ -16,13 +16,13 @@ class FakeSecretBox {
 }
 
 describe('IntegrationResolver', () => {
-  let store: TestIntegrationStore;
+  let store: FakeIntegrationStore;
   let service: IntegrationService;
   let secretBox: FakeSecretBox;
   let resolver: IntegrationResolver;
 
   beforeEach(() => {
-    store = new TestIntegrationStore();
+    store = new FakeIntegrationStore();
     secretBox = new FakeSecretBox();
     service = new IntegrationService(store as unknown as IntegrationStore, secretBox as unknown as SecretBox);
     resolver = new IntegrationResolver(

@@ -2,8 +2,9 @@ import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { APP_DB } from '../../../../shared/persistence/PersistenceModule';
 import type { AppDb } from '../../../../shared/persistence/db';
-import { charge_items } from '../schemas/charge_items';
-import { ChargeItem } from '../../domain/models/ChargeItem';
+import { charge_items } from '../schemas/charge_items.generated';
+import type { ChargeItem } from '../../domain/models/ChargeItem';
+import { toChargeItem } from './ChargeItem.generated';
 
 /** Items are written with their charge (`ChargeStore.createWithItems`); this store reads them and stamps refunds. */
 @Injectable()
@@ -15,7 +16,7 @@ export class ChargeItemStore {
     const rows = await this.db.select().from(charge_items)
       .where(eq(charge_items.chargeId, chargeId))
       .orderBy(asc(charge_items.position), asc(charge_items.id));
-    return rows.map((r) => this.toModel(r));
+    return rows.map(toChargeItem);
   }
 
   /** The items of several charges at once, ordered by charge, then position. */
@@ -24,7 +25,7 @@ export class ChargeItemStore {
     const rows = await this.db.select().from(charge_items)
       .where(inArray(charge_items.chargeId, chargeIds))
       .orderBy(asc(charge_items.chargeId), asc(charge_items.position), asc(charge_items.id));
-    return rows.map((r) => this.toModel(r));
+    return rows.map(toChargeItem);
   }
 
   /** Stamps `refundedAt` on the given items of a charge (items already refunded keep their date). */
@@ -36,19 +37,5 @@ export class ChargeItemStore {
         inArray(charge_items.id, itemIds),
         isNull(charge_items.refundedAt),
       ));
-  }
-
-  private toModel(row: typeof charge_items.$inferSelect): ChargeItem {
-    return new ChargeItem({
-      id: row.id,
-      chargeId: row.chargeId,
-      priceId: row.priceId,
-      productId: row.productId,
-      amount: row.amount,
-      position: row.position,
-      refundedAt: row.refundedAt,
-      createdAt: row.createdAt,
-      updatedAt: row.updatedAt,
-    });
   }
 }

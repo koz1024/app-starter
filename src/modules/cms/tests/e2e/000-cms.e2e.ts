@@ -1,19 +1,7 @@
 import { test, expect, request, type APIRequestContext } from '@playwright/test';
 import { BASE_URL, HX, mainOf, staffApi, unique, userApi, type JsonClient } from '../../../../shared/tests/support/e2e';
 
-/**
- * Feature 000 (docs/app/features/000-cms.md): pages anyone can read and their authors manage.
- *
- * This is the model spec for new features: one `test.describe` tagged with the feature number,
- * its own data built in `beforeAll` (unique names, so files can run in parallel), and tests that
- * cover
- *   - both render paths of each web route: a full page (assert on `mainOf(html)`) and an
- *     `hx-request` swap (`{ template, data }` JSON);
- *   - every role a route allows or refuses: anonymous, the owner, another user, an admin;
- *   - the foreign-owner case on every route that takes an id;
- *   - the API contract (`/api/...`) the same way.
- * Test names start with the acceptance criterion they prove (`C1` ...).
- */
+/** Feature 000 (docs/app/features/000-cms.md): pages anyone can read and their authors manage. */
 test.describe('000 cms pages', { tag: '@000' }, () => {
   let anon: APIRequestContext;
   let owner: JsonClient;

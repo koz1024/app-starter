@@ -1,6 +1,6 @@
 import { Money } from '../valueObjects/Money';
 
-/** @table(charge_items) @no-soft-delete */
+/** @table(charge_items) @internal @no-soft-delete */
 export class ChargeItem {
   readonly id: number;
   /** @input(none) @references(payment.Charge.id) */
@@ -9,7 +9,7 @@ export class ChargeItem {
   readonly priceId: number;
   /** @input(none) @references(payment.Product.id) */
   readonly productId: number;
-  /** @input(none) */
+  /** @input(none) @sample(9.99) */
   readonly amount: Money;
   // 0 is the main item.
   /** @input(none) @default(0) */

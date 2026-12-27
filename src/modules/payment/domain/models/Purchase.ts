@@ -1,4 +1,4 @@
-/** @table(purchases) */
+/** @table(purchases) @internal */
 export class Purchase {
   readonly id: number;
   /** @input(none) @references(auth.User.id) */

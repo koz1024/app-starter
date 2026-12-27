@@ -11,7 +11,7 @@ export class Provider {
   readonly name: string;
   /** @default(Stripe) */
   readonly type: ProviderType;
-  /** @text */
+  /** @text @sample({}) */
   readonly config: JsonText;
   /** @text @input(none) */
   readonly secret: string;

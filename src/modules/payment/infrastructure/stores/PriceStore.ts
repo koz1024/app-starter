@@ -2,8 +2,9 @@ import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, inArray, isNull, like, sql } from 'drizzle-orm';
 import { APP_DB } from '../../../../shared/persistence/PersistenceModule';
 import type { AppDb } from '../../../../shared/persistence/db';
-import { prices } from '../schemas/prices';
-import { Price } from '../../domain/models/Price';
+import { prices } from '../schemas/prices.generated';
+import type { Price } from '../../domain/models/Price';
+import { toPrice } from './Price.generated';
 
 @Injectable()
 export class PriceStore {
@@ -15,13 +16,13 @@ export class PriceStore {
       .from(prices)
       .where(this.visible(ownerId))
       .orderBy(prices.createdAt);
-    return rows.map((r) => this.toModel(r));
+    return rows.map(toPrice);
   }
 
   async findById(id: number, ownerId?: number): Promise<Price | null> {
     const rows = await this.db.select().from(prices)
       .where(and(eq(prices.id, id), this.visible(ownerId))).limit(1);
-    return rows[0] ? this.toModel(rows[0]) : null;
+    return rows[0] ? toPrice(rows[0]) : null;
   }
 
   async findPaginated(offset: number, limit: number, ownerId?: number): Promise<{ rows: Price[]; total: number }> {
@@ -39,7 +40,7 @@ export class PriceStore {
         .from(prices)
         .where(where),
     ]);
-    return { rows: rows.map((r) => this.toModel(r)), total: Number(countRows[0]?.count ?? 0) };
+    return { rows: rows.map(toPrice), total: Number(countRows[0]?.count ?? 0) };
   }
 
   async findByIds(ids: number[], ownerId?: number): Promise<Price[]> {
@@ -48,14 +49,14 @@ export class PriceStore {
       .select()
       .from(prices)
       .where(and(inArray(prices.id, ids), this.visible(ownerId)));
-    return rows.map((r) => this.toModel(r));
+    return rows.map(toPrice);
   }
 
   /** Like `findByIds`, but **including soft-deleted prices**: charge history keeps showing the price it was made on. */
   async findByIdsIncludingDeleted(ids: number[]): Promise<Price[]> {
     if (ids.length === 0) return [];
     const rows = await this.db.select().from(prices).where(inArray(prices.id, ids));
-    return rows.map((r) => this.toModel(r));
+    return rows.map(toPrice);
   }
 
   /** Non-deleted prices of a product. */
@@ -63,7 +64,7 @@ export class PriceStore {
     const rows = await this.db.select().from(prices)
       .where(and(eq(prices.productId, productId), isNull(prices.deletedAt)))
       .orderBy(prices.createdAt);
-    return rows.map((r) => this.toModel(r));
+    return rows.map(toPrice);
   }
 
   /** Non-deleted prices of a product. */
@@ -80,7 +81,7 @@ export class PriceStore {
       .where(and(this.visible(ownerId), like(prices.currencyCode, `%${query}%`)))
       .orderBy(prices.createdAt)
       .limit(limit);
-    return rows.map((r) => this.toModel(r));
+    return rows.map(toPrice);
   }
 
   async create(data: typeof prices.$inferInsert): Promise<Price> {
@@ -112,27 +113,5 @@ export class PriceStore {
     return ownerId === undefined
       ? eq(prices.id, id)
       : and(eq(prices.id, id), eq(prices.ownerId, ownerId));
-  }
-
-  private toModel(row: typeof prices.$inferSelect): Price {
-    return new Price({
-      id: row.id,
-      productId: row.productId,
-      providerId: row.providerId,
-      oldPrice: row.oldPrice,
-      pricingType: row.pricingType,
-      currentPrice: row.currentPrice,
-      expiresAt: row.expiresAt,
-      countdownSeconds: row.countdownSeconds,
-      regularPrice: row.regularPrice,
-      currencyCode: row.currencyCode,
-      currencySymbol: row.currencySymbol,
-      billingInterval: row.billingInterval,
-      billingIntervalCount: row.billingIntervalCount,
-      trialDays: row.trialDays,
-      ownerId: row.ownerId,
-      createdAt: row.createdAt,
-      updatedAt: row.updatedAt,
-    });
   }
 }

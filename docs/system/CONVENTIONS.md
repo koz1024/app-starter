@@ -4,7 +4,7 @@ Rules a change to a controller or a service runs into: parsing forms, what an er
 
 ## Form parsing (`src/shared/forms/formParse.ts`)
 
-A browser posts `''` for a blank `<select>` or text input, and the generated web schema `z.coerce.number().nullable()` turns `''` into **`0`**, not `null`. A web controller with nullable fields therefore normalises them itself, *before* `safeParse` and outside the generated schema block:
+A browser posts `''` for a blank `<select>` or text input, and the generated `…FormSchema`'s `z.coerce.number().nullable()` turns `''` into **`0`**, not `null`. A web controller with nullable fields therefore normalises them itself, *before* `safeParse`:
 
 | Helper | Use it for |
 | --- | --- |
@@ -12,6 +12,8 @@ A browser posts `''` for a blank `<select>` or text input, and the generated web
 | `blankToNullIfPresent(body, key)` | **update**: present-but-blank → `null`, absent key → `undefined` ("leave it alone") |
 | `parseIdList(raw)` | a multi-select or checkbox group → `number[]` |
 | `parseOptionalId(raw)` | a `?pageId=3` query value → number or `undefined` |
+
+Checkboxes need nothing: put a hidden `false` before the box, and the generated schema reads the pair (`toBoolean`).
 
 Why two blank helpers: `emptyToNull(undefined)` is `null`, so using it on a partial update silently clears every field the request didn't mention. Use `blankToNullIfPresent` there.
 
@@ -42,7 +44,7 @@ Status codes:
 | `422` `{ errors: { field: [...] } }` | structural failure from the generated Zod schema (web controllers) |
 | `400` `{ message }` | a bad field value, including a reference to something the caller can't see ("Page #9 not found"); API controllers also use it for structural failures |
 | `403` | the caller is logged in but has the wrong role, or (with `assertOwnerOrAdmin`) isn't the owner |
-| `404` | the *resource in the URL* or its *parent* is missing or not the caller's (owner-scoped generated methods) |
+| `404` | the *resource in the URL* or its *parent* is missing or not the caller's (owner-scoped stores) |
 | `409` | a business conflict (a duplicate, deleting something still in use) |
 | `502` `{ message }` | a vendor refused the request; unlike other 5xx, an HTMX toast or form slot shows its message (an HTML error page still shows the generic text) |
 

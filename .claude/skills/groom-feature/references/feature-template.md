@@ -28,11 +28,11 @@ Sections marked *(optional)* are included only when they carry something. Add fe
 
 ## Technical design
 
-**Model changes** (`scaffold generate <module>`, then diff):
+**Model changes** (then `npm run generate -- <module>`):
 - `<Model>`: <field> (`@tags`), why. <Destructive or not.>
 - Migration: <what the emitted SQL should contain; data handling>.
 
-**Store additions** (hand-owned parts):
+**Store additions:**
 - `<Store>.<method>(…)` — <what and why>.
 
 **Services:**
@@ -66,7 +66,7 @@ Sections marked *(optional)* are included only when they carry something. Add fe
 | `src/modules/<m>/public.ts` | — | exports `XQuery`, `XView` | read |
 | `src/modules/<m>/tests/fixtures/<harness>.ts` | `buildX()` | how unit tests build the service with fakes | edit |
 
-**Patterns to copy:** <an existing file that does the same kind of thing, e.g. "`PageWebController` for the form and both render paths">.
+**Patterns to copy:** <the standard-module file each new file follows (`docs/system/standard-module/`), and where it differs, e.g. "`BookmarkWebController`, but the list is public">.
 
 ## Decisions
 

@@ -1,14 +1,14 @@
 import { ChargeEventType } from '../valueObjects/ChargeEventType';
 import { JsonText } from '../valueObjects/JsonText';
 
-/** @table charge_events @no-soft-delete */
+/** @table(charge_events) @internal @no-soft-delete */
 export class ChargeEvent {
   readonly id: number;
   /** @input(none) @references(payment.Charge.id) */
   readonly chargeId: number;
-  /** @input(none) */
+  /** @input(none) @sample(created) */
   readonly type: ChargeEventType;
-  /** @text @input(none) */
+  /** @text @input(none) @sample({}) */
   readonly payload: JsonText;
   readonly createdAt: Date;
   readonly updatedAt: Date;

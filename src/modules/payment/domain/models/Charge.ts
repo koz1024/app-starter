@@ -2,17 +2,17 @@ import { Money } from '../valueObjects/Money';
 import { ChargeStatus } from '../valueObjects/ChargeStatus';
 import { JsonText } from '../valueObjects/JsonText';
 
-/** @table charges */
+/** @table(charges) @internal */
 export class Charge {
   readonly id: number;
   // What the charge is for, named by the module that asked for it (e.g. `order`). Payment never interprets it.
-  /** @input(none) @length(32) */
+  /** @input(none) @length(32) @sample(order) */
   readonly contextType: string;
   // Id of the thing `contextType` names.
   /** @input(none) */
   readonly contextId: number;
   // Opaque data the asking module wants carried on the charge (e.g. `{ "orderId": 3 }`).
-  /** @text @input(none) */
+  /** @text @input(none) @sample({}) */
   readonly metadata: JsonText;
   /** @input(none) @references(auth.User.id) */
   readonly payerId: number;
@@ -20,9 +20,9 @@ export class Charge {
   readonly priceId: number;
   /** @input(none) @references(payment.Provider.id) */
   readonly providerId: number;
-  /** @input(none) */
+  /** @input(none) @sample(9.99) */
   readonly amount: Money;
-  /** @input(none) @length(3) */
+  /** @input(none) @length(3) @sample(USD) */
   readonly currencyCode: string;
   /** @input(none) @default(pending) */
   readonly status: ChargeStatus;

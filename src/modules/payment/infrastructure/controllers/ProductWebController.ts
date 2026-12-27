@@ -12,7 +12,6 @@ import {
   Res,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { z } from 'zod/v4';
 import { ProductService } from '../../application/services/ProductService';
 import { PriceService } from '../../application/services/PriceService';
 import { Product } from '../../domain/models/Product';
@@ -22,18 +21,7 @@ import { ownerScope } from '../../../../shared/auth/ownerScope';
 import { RenderX } from '../../../../shared/ui/render-x.interceptor';
 import type { JwtUser } from '../../../../shared/auth/JwtUser';
 import { domainErrorToFields, emptyToNullFields } from './formParse';
-
-const CreateProductSchema = z.object({
-  key:                 z.string().max(64).regex(/^[a-zA-Z][a-zA-Z0-9_]*$/),
-  name:                z.string().min(1).max(255),
-  description:         z.string().nullable().optional(),
-});
-
-const UpdateProductSchema = z.object({
-  key:                 z.string().max(64).regex(/^[a-zA-Z][a-zA-Z0-9_]*$/).optional(),
-  name:                z.string().min(1).max(255).optional(),
-  description:         z.string().nullable().optional(),
-});
+import { CreateProductFormSchema, UpdateProductFormSchema } from './Product.generated';
 
 function canEditProduct(user: JwtUser | undefined, product: Product): boolean {
   return !!user && (user.role === 'admin' || user.sub === product.ownerId);
@@ -116,7 +104,7 @@ export class ProductWebController {
   @Post()
   @Roles('authenticated')
   async create(@Body() body: unknown, @CurrentUser() user: JwtUser, @Res() res: Response) {
-    const parsed = CreateProductSchema.safeParse(emptyToNullFields(body, ['description']));
+    const parsed = CreateProductFormSchema.safeParse(emptyToNullFields(body, ['description']));
     if (!parsed.success) {
       return res.status(422).json({ errors: parsed.error.flatten().fieldErrors });
     }
@@ -135,7 +123,7 @@ export class ProductWebController {
   @Put(':id')
   @Roles('owner')
   async update(@Param('id', ParseIntPipe) id: number, @Body() body: unknown, @CurrentUser() user: JwtUser, @Res() res: Response) {
-    const parsed = UpdateProductSchema.safeParse(emptyToNullFields(body, ['description']));
+    const parsed = UpdateProductFormSchema.safeParse(emptyToNullFields(body, ['description']));
     if (!parsed.success) {
       return res.status(422).json({ errors: parsed.error.flatten().fieldErrors });
     }

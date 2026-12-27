@@ -1,4 +1,4 @@
-/** @table(subscriptions) */
+/** @table(subscriptions) @internal */
 export class Subscription {
   readonly id: number;
   /** @input(none) @references(auth.User.id) */

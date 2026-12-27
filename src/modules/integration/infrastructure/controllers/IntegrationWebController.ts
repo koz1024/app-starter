@@ -12,7 +12,6 @@ import {
   Res,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { z } from 'zod/v4';
 import { IntegrationService } from '../../application/services/IntegrationService';
 import { IntegrationTester } from '../../application/services/IntegrationTester';
 import { Integration } from '../../domain/models/Integration';
@@ -24,17 +23,7 @@ import { ownerScope } from '../../../../shared/auth/ownerScope';
 import { RenderX } from '../../../../shared/ui/render-x.interceptor';
 import type { JwtUser } from '../../../../shared/auth/JwtUser';
 import { domainErrorToFields } from './formParse';
-
-const CreateIntegrationSchema = z.object({
-  name:     z.string().min(1).max(255),
-  type:     z.string().max(255),
-  settings: z.string(),
-});
-
-const UpdateIntegrationSchema = z.object({
-  name:     z.string().min(1).max(255).optional(),
-  settings: z.string().optional(),
-});
+import { CreateIntegrationFormSchema, UpdateIntegrationFormSchema } from './Integration.generated';
 
 function canEditIntegration(user: JwtUser | undefined, integration: Integration): boolean {
   return !!user && (user.role === 'admin' || user.sub === integration.ownerId);
@@ -146,7 +135,7 @@ export class IntegrationWebController {
   @Roles('authenticated')
   async create(@Body() body: unknown, @CurrentUser() user: JwtUser, @Res() res: Response) {
     const raw = (body ?? {}) as Record<string, unknown>;
-    const parsed = CreateIntegrationSchema.safeParse(raw);
+    const parsed = CreateIntegrationFormSchema.safeParse(raw);
     if (!parsed.success) {
       return res.status(422).json({ errors: parsed.error.flatten().fieldErrors });
     }
@@ -170,7 +159,7 @@ export class IntegrationWebController {
   @Roles('owner')
   async update(@Param('id', ParseIntPipe) id: number, @Body() body: unknown, @CurrentUser() user: JwtUser, @Res() res: Response) {
     const raw = (body ?? {}) as Record<string, unknown>;
-    const parsed = UpdateIntegrationSchema.safeParse(raw);
+    const parsed = UpdateIntegrationFormSchema.safeParse(raw);
     if (!parsed.success) {
       return res.status(422).json({ errors: parsed.error.flatten().fieldErrors });
     }

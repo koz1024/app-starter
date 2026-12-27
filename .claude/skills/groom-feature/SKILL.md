@@ -13,7 +13,7 @@ A grooming doc gets implemented literally. Any gap you quietly fill with a "reas
 
 - **Facts** (what the code does today, what a model has, which module owns what) — look them up yourself in the code and docs. Don't ask the user what you can read.
 - **Decisions** (what the feature should do, scope, UX, trade-offs, naming the user will see, what happens to existing data) — always ask. Offer concrete options with your recommendation first and a one-line why, so the user can answer in a click. The user decides; you suggest.
-- **Conventions** that the starter kit or this app already fix (validation layers, module boundaries, no frontend build step, generator-owned files…) are not decisions — follow them and say so in the design. Only when a requirement *collides* with one does it become a question (e.g. "the generator has no composite unique index: enforce in the service, or hand-write the schema?").
+- **Conventions** that the starter kit or this app already fix (validation layers, module boundaries, no frontend build step, generated files, the shape of a module as the standard module shows it…) are not decisions — follow them and say so in the design. Only when a requirement *collides* with one does it become a question (e.g. "the generator has no decimal columns: store cents as a number, or a string value object?").
 
 If you catch yourself writing "probably", "presumably", "I assume", or "e.g." for something the feature's behaviour depends on, that's an unasked question.
 
@@ -27,7 +27,7 @@ The feature description usually comes with the request. If it doesn't, ask for i
 
 Read, in this order, skipping what doesn't exist:
 
-1. `AGENTS.md` — the entrypoints and the reference-doc table. For the rules, `docs/system/agent-brief.md` condenses `docs/system/*` (and `docs/app/agent-brief.md`, when it exists, adds this app's); it is enough for asking questions that fit what's possible. The architect goes deeper where the design needs it.
+1. `AGENTS.md` — the entrypoints and the reference-doc table. For the rules, `docs/system/agent-brief.md` condenses `docs/system/*` (and `docs/app/agent-brief.md`, when it exists, adds this app's); it is enough for asking questions that fit what's possible. `docs/system/standard-module/README.md` shows what a plain module has, so you know what comes by convention and what is a decision. The architect goes deeper where the design needs it.
 2. `docs/app/architecture.md` and `docs/app/conventions.md` — this app's module map, dependency directions, events, and traps. In a freshly started app these may not exist; then the module list in `src/modules/` and `AppModule.ts` is the map.
 3. `docs/app/features/README.md` — the index of every feature with its status. Then the feature docs for the area this one touches: `DONE` ones describe how that part of the app works now; `PROPOSED`, `TODO` and `IN PROGRESS` ones are planned work that may overlap, be a prerequisite, or be changed by this feature. Older `DONE` docs may have sections marked *not documented*; that's expected, read the rest.
 4. The actual code in the affected modules: domain models, services, controllers, views, `public.ts`, events. This is what the "Today" section is written from, so verify rather than trusting docs that may be stale.

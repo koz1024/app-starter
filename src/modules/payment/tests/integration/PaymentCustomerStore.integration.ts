@@ -12,8 +12,8 @@ import { drizzle } from 'drizzle-orm/mysql2';
 import { eq } from 'drizzle-orm';
 import type { AppDb } from '../../../../shared/persistence/db';
 import { PaymentCustomerStore } from '../../infrastructure/stores/PaymentCustomerStore';
-import { payment_customers } from '../../infrastructure/schemas/payment_customers';
-import { charges } from '../../infrastructure/schemas/charges';
+import { payment_customers } from '../../infrastructure/schemas/payment_customers.generated';
+import { charges } from '../../infrastructure/schemas/charges.generated';
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error('DATABASE_URL is not set');
