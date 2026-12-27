@@ -6,7 +6,7 @@ export type UserParams = ConstructorParameters<typeof User>[0];
 
 export function makeUser(over: Partial<UserParams> = {}): User {
   return new User({
-    id: 1, email: 'a@example.com', passwordHash: 'hash', role: 'user', sessionVersion: 1,
+    id: 1, email: 'a@example.com', passwordHash: 'hash', role: 'user', name: null, timezone: null, sessionVersion: 1,
     createdAt: new Date(0), updatedAt: new Date(0), ...over,
   });
 }
@@ -33,6 +33,16 @@ export class FakeUserStore {
   async create(data: Parameters<UserStore['create']>[0]) {
     if (this.createError) throw this.createError;
     return this.add(data as Partial<UserParams>);
+  }
+  async update(id: number, data: Partial<UserParams>) {
+    return this.replace(id, data);
+  }
+  protected replace(id: number, over: Partial<UserParams>): User | null {
+    const old = this.users.find((u) => u.id === id);
+    if (!old) return null;
+    const next = makeUser({ ...old, email: old.email.toString(), timezone: old.timezone?.toString() ?? null, ...over });
+    this.users = this.users.map((u) => (u.id === id ? next : u));
+    return next;
   }
   asStore(): UserStore {
     return this as unknown as UserStore;

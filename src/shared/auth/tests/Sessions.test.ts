@@ -1,10 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { jwtUser } from '../../tests/support/users';
 import { JwtService } from '@nestjs/jwt';
 import { Sessions, type SessionUser } from '../Sessions';
 
 const jwt = new JwtService({ secret: 'test-secret', signOptions: { expiresIn: '1h' } });
-const user = (sessionVersion: number, role = 'user'): SessionUser => ({ user: { sub: 4, email: 'a@x.io', role }, sessionVersion });
+const user = (sessionVersion: number, role = 'user'): SessionUser => ({ user: jwtUser(4, { role }), sessionVersion });
 
 function sessionsWith(db: Record<number, SessionUser>) {
   const s = new Sessions(jwt);

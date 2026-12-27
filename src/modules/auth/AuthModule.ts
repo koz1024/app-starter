@@ -23,7 +23,13 @@ export class AuthModule implements OnModuleInit {
       if (!user) return null;
       return {
         sessionVersion: user.sessionVersion,
-        user: { sub: user.id, email: user.email.toString(), role: user.role },
+        user: {
+          sub: user.id,
+          email: user.email.toString(),
+          role: user.role,
+          name: user.name,
+          timezone: user.timezone === null ? null : user.timezone.toString(),
+        },
       };
     });
   }

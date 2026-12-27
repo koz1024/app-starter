@@ -84,11 +84,14 @@
     // to server-rendered ones (direct navigation).
     Handlebars.registerHelper('eq', (a, b) => a === b);
     Handlebars.registerHelper('json', (value) => JSON.stringify(value, null, 2));
-    Handlebars.registerHelper('date', (value) => {
-      if (value == null || value === '') return '';
-      const date = new Date(value);
-      if (Number.isNaN(date.getTime())) return String(value);
-      return date.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+    Handlebars.registerHelper('date', window.dateHelper);
+    // Login and register forms send the browser's zone, so the account has one.
+    document.querySelectorAll('input[data-browser-timezone]').forEach((input) => {
+      try {
+        input.value = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+      } catch {
+        input.value = '';
+      }
     });
     loadPartials();
   });

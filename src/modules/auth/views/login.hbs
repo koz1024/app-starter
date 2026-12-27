@@ -10,6 +10,7 @@
   {{/if}}
 
   <form method="POST" action="/login">
+    <input type="hidden" name="timezone" data-browser-timezone />
     {{#if returnTo}}<input type="hidden" name="returnTo" value="{{returnTo}}" />{{/if}}
     <div class="form-group">
       <label for="email">Email</label>

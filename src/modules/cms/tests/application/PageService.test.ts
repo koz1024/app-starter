@@ -1,5 +1,6 @@
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { jwtUser } from '../../../../shared/tests/support/users';
 import {
   NotFoundException,
   ConflictException,
@@ -34,9 +35,9 @@ function makePage(overrides: Partial<{
   });
 }
 
-const owner: JwtUser = { sub: 42, email: 'owner@example.com', role: 'user' };
-const otherUser: JwtUser = { sub: 99, email: 'other@example.com', role: 'user' };
-const admin: JwtUser = { sub: 1, email: 'admin@example.com', role: 'admin' };
+const owner: JwtUser = jwtUser(42, { email: 'owner@example.com', role: 'user' });
+const otherUser: JwtUser = jwtUser(99, { email: 'other@example.com', role: 'user' });
+const admin: JwtUser = jwtUser(1, { email: 'admin@example.com', role: 'admin' });
 
 /** Minimal in-memory fake so PageService's business rules can be tested without a database. */
 class FakePageStore {

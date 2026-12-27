@@ -1,5 +1,6 @@
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { jwtUser } from '../../../../shared/tests/support/users';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { IntegrationService } from '../../application/services/IntegrationService';
 import type { IntegrationStore } from '../../infrastructure/stores/IntegrationStore';
@@ -7,8 +8,8 @@ import type { SecretBox } from '../../../../shared/crypto/SecretBox';
 import { makeIntegration, FakeIntegrationStore, FIXTURE_OWNER_ID } from '../fixtures/integrations';
 import type { JwtUser } from '../../../../shared/auth/JwtUser';
 
-const owner: JwtUser = { sub: FIXTURE_OWNER_ID, email: 'owner@example.com', role: 'user' };
-const otherUser: JwtUser = { sub: 99, email: 'other@example.com', role: 'user' };
+const owner: JwtUser = jwtUser(FIXTURE_OWNER_ID, { email: 'owner@example.com', role: 'user' });
+const otherUser: JwtUser = jwtUser(99, { email: 'other@example.com', role: 'user' });
 
 /** Reversible stand-in for real AES-GCM — IntegrationService only cares that seal/open round-trip. */
 class FakeSecretBox {

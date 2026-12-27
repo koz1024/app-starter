@@ -13,6 +13,7 @@ The scaffolding commands are gone. They wrote whole modules from placeholder tem
 - The generated table is exported under the table's name from `<table>.generated.ts` (in `payment`: `providers` is now `payment_providers`). Table names in the database are unchanged.
 - `Fake<Model>Store.update()` clears a nullable field on `null`, and keeps the fields it isn't given.
 - Sessions can be revoked. A token now holds only the user id and `users.session_version` (a new column), and every request loads the user (`src/shared/auth/Sessions.ts`). It used to hold the role for up to 7 days, so a demoted admin kept their access, and nothing could end a session. The cost is one lookup by primary key per signed-in request. Everybody has to log in again once. `RolesGuard` and `WebExceptionFilter` take `Sessions` instead of `JwtService`, and `new User(…)` takes `sessionVersion`.
+- `users` has two more nullable columns, `name` and `timezone`, and `JwtUser` and the views' `user` carry them (views also get `user.label`: the name, else the email). Unit tests build a signed-in user with `jwtUser(…)` from `src/shared/tests/support/users.ts`.
 
 ### Added
 
@@ -38,6 +39,7 @@ The scaffolding commands are gone. They wrote whole modules from placeholder tem
 - `web/js/app.js`: a link clicked before `/_partials` had loaded did nothing (its swap was dropped); the request is now sent again when they are there. After Back/Forward, htmx ran `app.js` a second time and the second copy blocked every later swap; now only the first copy initialises. Back to a page missing from htmx's history cache showed the page's JSON; it is now loaded in full (`htmx-config` in `layouts/main.hbs`).
 - Registering with an invalid email over the API was a 500; it is a 400 now, and an email over 255 characters is invalid. Two registrations of the same email at the same moment give the second one a 409.
 - The login and register pages no longer hide or print a server error: a database failure at login used to read "Invalid credentials.", and one at registration showed the raw exception text. Both are the ordinary error page now.
+- `{{date …}}` used the server's timezone on a full page load and the browser's after an HTMX swap, so the same date could change by hours. Both now use the signed-in user's timezone, which the login and register forms take from the browser.
 
 ### Upgrading an app
 

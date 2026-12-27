@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { jwtUser } from '../../tests/support/users';
 import { MEMBER_HOME } from '../../auth/memberHome';
 import {
   BadRequestException,
@@ -15,7 +16,7 @@ import { GENERIC_ERROR } from '../errors/messages';
 
 const HTML = 'text/html,application/xhtml+xml,*/*;q=0.8';
 const TOKENS: Record<string, any> = {
-  user: { sub: 2, email: 'u@x.io', role: 'user' },
+  user: jwtUser(2, { email: 'u@x.io', role: 'user' }),
 };
 const loggedIn = TOKENS.user;
 
@@ -148,7 +149,7 @@ describe('WebExceptionFilter', () => {
         status: 404,
         message: 'Page #9 not found',
         homeHref: MEMBER_HOME,
-        user: { id: 2, email: 'u@x.io', role: 'user', isAdmin: false },
+        user: { id: 2, email: 'u@x.io', role: 'user', isAdmin: false, timezone: null, label: 'u@x.io' },
         pageTitle: '404',
       });
       assert.equal(rec.status, 404);

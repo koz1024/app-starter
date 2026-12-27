@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import bcrypt from 'bcryptjs';
 import { UserStore } from '../../infrastructure/stores/UserStore';
+import { Timezone } from '../../domain/valueObjects/Timezone';
 import { Email } from '../../domain/valueObjects/Email';
 import { asBadRequest } from '../../../../shared/errors/domainErrors';
 import { isDuplicateKeyError } from '../../../../shared/persistence/isDuplicateKeyError';
@@ -13,11 +14,15 @@ import { Sessions } from '../../../../shared/auth/Sessions';
 export interface RegisterDto {
   email: string;
   password: string;
+  /** The browser's IANA zone; anything unusable is ignored. */
+  timezone?: string;
 }
 
 export interface LoginDto {
   email: string;
   password: string;
+  /** The browser's IANA zone; anything unusable is ignored. */
+  timezone?: string;
 }
 
 @Injectable()
@@ -34,7 +39,12 @@ export class AuthService {
 
     const passwordHash = await bcrypt.hash(dto.password, 12);
     try {
-      const user = await this.userStore.create({ email: email.toString(), passwordHash, role: 'user' });
+      const user = await this.userStore.create({
+        email: email.toString(),
+        passwordHash,
+        role: 'user',
+        timezone: Timezone.tryCreate(dto.timezone)?.toString() ?? null,
+      });
       return { token: this.sessions.issue(user.id, user.sessionVersion) };
     } catch (e) {
       // Two registrations at once: both passed the check above, and the unique index refused one.
@@ -49,6 +59,12 @@ export class AuthService {
 
     const valid = await bcrypt.compare(dto.password, user.passwordHash);
     if (!valid) throw new UnauthorizedException('Invalid credentials');
+
+    // A known timezone is never overwritten; a missing one is filled from the browser.
+    if (user.timezone === null) {
+      const timezone = Timezone.tryCreate(dto.timezone);
+      if (timezone) await this.userStore.update(user.id, { timezone: timezone.toString() });
+    }
 
     return { token: this.sessions.issue(user.id, user.sessionVersion) };
   }

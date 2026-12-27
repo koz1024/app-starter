@@ -3,4 +3,7 @@ export interface JwtUser {
   sub: number;
   email: string;
   role: string;
+  name: string | null;
+  /** An IANA zone name; `null` until the browser has sent one. */
+  timezone: string | null;
 }

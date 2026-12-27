@@ -1,12 +1,13 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { jwtUser } from '../../tests/support/users';
 import { ForbiddenException } from '@nestjs/common';
 import { ownerScope } from '../ownerScope';
 import { assertOwner } from '../assertOwner';
 import { assertOwnerOrAdmin } from '../assertOwnerOrAdmin';
 import type { JwtUser } from '../JwtUser';
 
-const u = (role: string, sub = 7): JwtUser => ({ sub, email: 'x@x.io', role });
+const u = (role: string, sub = 7): JwtUser => jwtUser(sub, { email: 'x@x.io', role });
 
 describe('ownerScope', () => {
   it('is unscoped for admin', () => {

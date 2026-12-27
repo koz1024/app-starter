@@ -51,9 +51,17 @@ function interpolate(template: string, data: Record<string, unknown>): string {
 }
 
 // Shrinks the signed-in user down to the subset views are allowed to see.
+// `label` is what the shell shows: the name, else the email.
 export function toViewUser(jwtUser: JwtUser | undefined) {
   return jwtUser
-    ? { id: jwtUser.sub, email: jwtUser.email, role: jwtUser.role, isAdmin: jwtUser.role === 'admin' }
+    ? {
+        id: jwtUser.sub,
+        email: jwtUser.email,
+        role: jwtUser.role,
+        isAdmin: jwtUser.role === 'admin',
+        timezone: jwtUser.timezone,
+        label: jwtUser.name || jwtUser.email,
+      }
     : null;
 }
 

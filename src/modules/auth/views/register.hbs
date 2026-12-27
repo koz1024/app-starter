@@ -8,6 +8,7 @@
   {{/if}}
 
   <form method="POST" action="/register">
+    <input type="hidden" name="timezone" data-browser-timezone />
     <div class="form-group">
       <label for="email">Email</label>
       <input id="email" type="email" name="email" value="{{formData.email}}" required autocomplete="email" />
