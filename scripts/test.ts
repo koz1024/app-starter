@@ -4,7 +4,7 @@
  *
  *   npm run -s test:changed             modules with uncommitted changes (everything if src/shared, scripts
  *                                       or the standard module changed)
- *   npm run -s test:scoped -- cms auth  those modules' tests (`shared` = src/shared)
+ *   npm run -s test:scoped -- cms auth  those modules' tests (`shared` = src/shared, `scripts` = scripts/)
  *   npm run -s test:scoped              the whole suite (same files as `npm test`)
  *
  * Full output of the last run: .verify/last-test.log
@@ -15,9 +15,14 @@ import path from 'node:path';
 import { ROOT, STATE_DIR } from './lib/verifyEnv';
 
 const MAX_LINES = 120;
+/** Scopes that are not modules. */
+const EXTRA: Record<string, string> = {
+  shared: 'src/shared/**/tests/**/*.test.ts',
+  scripts: 'scripts/**/tests/**/*.test.ts',
+};
 const WHOLE = [
   'src/{modules,shared}/**/tests/**/*.test.ts',
-  'scripts/**/tests/**/*.test.ts',
+  EXTRA.scripts,
   'docs/system/standard-module/modules/**/tests/**/*.test.ts',
 ];
 /** A change here can break any test. */
@@ -45,10 +50,10 @@ function plan(args: string[]): { globs: string[]; label: string } | { error: str
     return { globs: changed.map((m) => `src/modules/${m}/**/tests/**/*.test.ts`), label: `changed modules: ${changed.join(' ')}` };
   }
   const known = modules();
-  const unknown = args.find((m) => m !== 'shared' && !known.includes(m));
-  if (unknown) return { error: `Unknown module '${unknown}'. Modules: ${known.join(' ')} shared` };
+  const unknown = args.find((m) => !Object.hasOwn(EXTRA, m) && !known.includes(m));
+  if (unknown) return { error: `Unknown module '${unknown}'. Modules: ${[...known, ...Object.keys(EXTRA)].join(' ')}` };
   return {
-    globs: args.map((m) => (m === 'shared' ? 'src/shared/**/tests/**/*.test.ts' : `src/modules/${m}/**/tests/**/*.test.ts`)),
+    globs: args.map((m) => EXTRA[m] ?? `src/modules/${m}/**/tests/**/*.test.ts`),
     label: `modules: ${args.join(' ')}`,
   };
 }

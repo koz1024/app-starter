@@ -56,6 +56,8 @@ Every file you print stays in your context and is paid for again on every later 
 
 **Runs:** `npm run -s test:scoped` (whole unit suite, once); `npm run -s e2e -- --feature NNN` while working; `npm run -s e2e -- --changed` (the touched modules' specs) **once**, at the end. Never the whole e2e suite: the orchestrator runs it in the background. Failures listed in `docs/app/e2e-known-failures.md` don't count against the feature. Another feature's spec may be updated only where the feature deliberately changed what it checks. Long commands go in `run_in_background`; never poll with `sleep`. Full output in `.verify/last-e2e.log`; grep it rather than re-running.
 
+**Integration tests** (real database, `*.integration.ts`): in a module's or `src/shared/<area>`'s `tests/integration/`; a command-line tool's in `scripts/<tool>/tests/integration/`.
+
 **Specs:** `src/modules/<module>/tests/e2e/<NNN>-<slug>.e2e.ts`, `test.describe('<NNN> <title>', { tag: '@<NNN>' }, …)`, test names start `C<n> …`. Model spec: `docs/system/standard-module/modules/bookmark/tests/e2e/000-bookmark.e2e.ts`; helpers in `src/shared/tests/support/e2e.ts`: `staffApi()` (the seeded admin), `userApi(timezone?)` (a new user; `.token` for a browser cookie, `.email`), `unique()`, `mainOf(html)`, `HX`. Each spec builds its own data through the JSON API. Use two `userApi()` clients for the foreign-owner case. Check both render paths of each page the feature changes.
 
 ## Architect
