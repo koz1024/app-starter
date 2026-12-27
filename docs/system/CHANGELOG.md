@@ -34,6 +34,8 @@ The scaffolding commands are gone. They wrote whole modules from placeholder tem
 ### Fixed
 
 - `web/js/app.js`: a link clicked before `/_partials` had loaded did nothing (its swap was dropped); the request is now sent again when they are there. After Back/Forward, htmx ran `app.js` a second time and the second copy blocked every later swap; now only the first copy initialises. Back to a page missing from htmx's history cache showed the page's JSON; it is now loaded in full (`htmx-config` in `layouts/main.hbs`).
+- Registering with an invalid email over the API was a 500; it is a 400 now, and an email over 255 characters is invalid. Two registrations of the same email at the same moment give the second one a 409.
+- The login and register pages no longer hide or print a server error: a database failure at login used to read "Invalid credentials.", and one at registration showed the raw exception text. Both are the ordinary error page now.
 
 ### Upgrading an app
 

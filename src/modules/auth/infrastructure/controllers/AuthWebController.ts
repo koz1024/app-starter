@@ -5,6 +5,8 @@ import {
   Body,
   Res,
   Query,
+  HttpException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { z } from 'zod/v4';
@@ -69,7 +71,8 @@ export class AuthWebController {
       const { token } = await this.authService.login(parsed.data);
       this.setAuthCookie(res, token);
       return res.redirect(returnTo ?? '/pages');
-    } catch {
+    } catch (err) {
+      if (!(err instanceof UnauthorizedException)) throw err;
       return res.render('auth/views/login', {
         layout: 'layouts/main',
         pageTitle: 'Login',
@@ -95,12 +98,13 @@ export class AuthWebController {
       const { token } = await this.authService.register(parsed.data);
       this.setAuthCookie(res, token);
       return res.redirect('/pages');
-    } catch (err: any) {
+    } catch (err) {
+      if (!(err instanceof HttpException)) throw err;
       return res.render('auth/views/register', {
         layout: 'layouts/main',
         pageTitle: 'Register',
         formData: body,
-        flashError: err?.message ?? 'Registration failed.',
+        flashError: err.message,
       });
     }
   }

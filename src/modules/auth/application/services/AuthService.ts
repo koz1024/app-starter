@@ -7,6 +7,8 @@ import { JwtService } from '@nestjs/jwt';
 import bcrypt from 'bcryptjs';
 import { UserStore } from '../../infrastructure/stores/UserStore';
 import { Email } from '../../domain/valueObjects/Email';
+import { asBadRequest } from '../../../../shared/errors/domainErrors';
+import { isDuplicateKeyError } from '../../../../shared/persistence/isDuplicateKeyError';
 import type { JwtUser } from '../../../../shared/auth/JwtUser';
 
 export interface RegisterDto {
@@ -27,22 +29,23 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto): Promise<{ token: string }> {
-    const email = Email.create(dto.email);
+    const email = asBadRequest(() => Email.create(dto.email));
     const existing = await this.userStore.findByEmail(email.toString());
     if (existing) throw new ConflictException('Email already registered');
 
     const passwordHash = await bcrypt.hash(dto.password, 12);
-    const user = await this.userStore.create({
-      email: email.toString(),
-      passwordHash,
-      role: 'user',
-    });
-
-    return { token: this.sign(user.id, user.email.toString(), user.role) };
+    try {
+      const user = await this.userStore.create({ email: email.toString(), passwordHash, role: 'user' });
+      return { token: this.sign(user.id, user.email.toString(), user.role) };
+    } catch (e) {
+      // Two registrations at once: both passed the check above, and the unique index refused one.
+      if (isDuplicateKeyError(e)) throw new ConflictException('Email already registered');
+      throw e;
+    }
   }
 
   async login(dto: LoginDto): Promise<{ token: string }> {
-    const user = await this.userStore.findByEmail(dto.email);
+    const user = await this.userStore.findByEmail(dto.email.trim());
     if (!user) throw new UnauthorizedException('Invalid credentials');
 
     const valid = await bcrypt.compare(dto.password, user.passwordHash);

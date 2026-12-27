@@ -21,6 +21,20 @@ test.describe('smoke', { tag: '@smoke' }, () => {
     await user.dispose();
   });
 
+  test('registering with an invalid or a taken email is refused, over JSON and on the page', async () => {
+    const user = await userApi();
+    const anon = await request.newContext({ baseURL: BASE_URL });
+    for (const [email, status, text] of [['nope', 400, 'Invalid email address: nope'], [user.email, 409, 'Email already registered']] as const) {
+      const api = await anon.post('/api/auth/register', { data: { email, password: 'password-123' } });
+      expect(api.status(), email).toBe(status);
+      expect((await api.json()).message).toBe(text);
+      const page = await anon.post('/register', { form: { email, password: 'password-123' } });
+      expect(mainOf(await page.text())).toContain(text);
+    }
+    await anon.dispose();
+    await user.dispose();
+  });
+
   test('the public pages render without a session, in the public header', async () => {
     const anon = await request.newContext({ baseURL: BASE_URL });
     for (const [path, heading] of [['/login', 'Login'], ['/register', 'Create account'], ['/pages', 'Pages']]) {
