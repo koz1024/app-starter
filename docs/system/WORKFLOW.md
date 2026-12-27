@@ -10,7 +10,7 @@ The step-by-step procedure for adding or changing a module. It is for whoever wr
 4. **Write the rest by hand**, each file after its counterpart in the [standard module](standard-module/README.md#the-files): store → service → controllers → views → `<Name>Module.ts`. Create only the files the feature needs.
 5. **Wire a new module**: register it in `src/AppModule.ts`, add a link to `src/shared/ui/views/components/nav.hbs`, add `public.ts` if other modules use it.
 6. **Write the unit tests** (domain and application) on the generated `make<Model>()` and `Fake<Model>Store`.
-7. **Verify**: `npm run typecheck && npm run check:boundaries && npm run check:generated && npm test`, then `npm run start:dev` for a manual look. `npm test` builds services by hand with fakes, so it cannot catch a missing provider or a DI cycle; only booting the compiled app does. (In the agent workflow the developer stops after the first four, running only the touched modules' tests with `npm run test:changed`; the tester runs the whole suite, boots the app with `npm run verify:up`, and checks the acceptance criteria with Playwright specs: `npm run e2e`.)
+7. **Verify**: `npm run typecheck && npm run check:boundaries && npm run check:generated && npm test`, then `npm run start:dev` for a manual look. `npm test` builds services by hand with fakes, so it cannot catch a missing provider or a DI cycle; only booting the compiled app does. (In the agent workflow the developer stops after the first four, running only the touched modules' tests with `npm run test:changed`; the tester runs the whole unit suite, boots the app with `npm run verify:up`, and checks the acceptance criteria with Playwright specs: `npm run e2e`.)
 
 ### Adding a field to an existing model
 

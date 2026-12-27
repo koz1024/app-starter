@@ -29,6 +29,7 @@ The scaffolding commands are gone. They wrote whole modules from placeholder tem
 - `npm test`, `test:scoped` and `test:changed` also cover `scripts/` and the standard module.
 - The docs, `AGENTS.md`, the agents (`architect`, `developer`, `reviewer`, `tester`) and the skills follow the new flow: they work from the standard module, create only the files a feature needs, and run `check:generated` with the other checks.
 - `implement-feature` writes deviations, unfixed findings, unverified items and flaky tests into the feature doc ("As built: deviations and minor findings") by itself. It used to only mention them in its report. When it closes a feature, it also ticks it off in `INDEX.md`, not only in `TODO.md`.
+- `implement-feature` verifies with fewer agent runs. The main session runs the whole e2e suite once, in the background; the `tester` runs only the feature's specs and those of the changed modules, and may update an older spec where the feature deliberately changed what it checks (also as a mode of its own, `update-specs`). The main session re-checks fixes and corrects mistakes in the tester handoff itself, and the `reviewer` looks again only after a blocker or a large fix.
 
 ### Upgrading an app
 

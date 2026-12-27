@@ -29,7 +29,7 @@ Your context is paid for again on every turn, so a feature is built by several s
 
 - **`plan`**: do the checks above, then write the build file (below). Write no code. If the feature is small (about eight files or fewer in the Code map), make it one chunk.
 - **`chunk <n>`**: build chunk `n` of the build file, and only that. Its code, its unit tests, the four checks, then append its entry to the build file's **Progress**. The last chunk also writes the **Tester handoff** and the criterion map.
-- **`fix`**: your prompt carries reviewer or tester findings. Fix **all** of them in this one run (they were collected in one pass so you can fix them together), at the root cause, and look for the same mistake elsewhere in the diff. Don't change anything the findings don't name. Append a **Fix round** entry to Progress (finding by finding: fixed / not fixed and why, files changed) and update the Tester handoff if routes, fields or hooks changed.
+- **`fix`**: your prompt carries reviewer or tester findings, or older e2e tests that the whole-suite run found broken (regressions: the failing test is the repro; fix the code, never the spec). Fix **all** of them in this one run (they were collected in one pass so you can fix them together), at the root cause, and look for the same mistake elsewhere in the diff. Don't change anything the findings don't name. Append a **Fix round** entry to Progress (finding by finding: fixed / not fixed and why, files changed with the number of lines each, so the orchestrator can tell whether the fix needs a re-review) and update the Tester handoff if routes, fields or hooks changed.
 
 No mode named: run `plan` and then build every chunk in this one run (the old single-run flow), still keeping the build file.
 

@@ -43,13 +43,13 @@ If the doc is not a file in `docs/app/features/`, stop and say so.
 7. **Security and robustness:** unescaped user content in views (`{{{ }}}`), injection, missing 403/404 for foreign resources, double-submit, unbounded input, errors that become a 500 instead of the status in `docs/system/CONVENTIONS.md`.
 8. **Docs the spec says to update** (its **Docs** section) that weren't.
 
-If the developer's build file `.verify/build/<NNN>.md` exists, check its **Tester handoff** against the code: a route, status code, field name or hook that the handoff gets wrong sends the tester down a wrong path, so report it (`major`, for the developer).
+If the developer's build file `.verify/build/<NNN>.md` exists, check its **Tester handoff** against the code: a route, status code, field name or hook that the handoff gets wrong sends the tester down a wrong path, so report it as a `handoff` finding (owner: the **orchestrator**, who corrects the build file directly; it costs no developer run). Give the wrong text, the right text and the `file:line` that proves it.
 
 Don't report style preferences, naming taste or refactors of code the feature didn't touch. Run `npm run typecheck`, `npm run check:boundaries`, `npm run check:generated` and `npm run -s test:changed` once (the tester runs the whole suite) and include any failure. Don't build or boot the app and don't run the e2e specs; the tester does.
 
 ## Find everything in one pass
 
-Each review round costs a developer run, a re-review and, later, a tester run, so a round that reports only some of the problems is a waste. **Report every problem you can find in this one review.**
+Each review round costs a developer run and often a re-review, so a round that reports only some of the problems is a waste. **Report every problem you can find in this one review.**
 
 - Go through **all** the criteria and **all** eight categories above before you write anything. Finding a blocker is not a reason to stop looking; one blocker is often next to three more.
 - When you see a defect, look for the same mistake elsewhere in the diff (the same missing owner scope in the other handlers, the same `{{{ }}}` in the other views) and list every instance, or one finding that names all the places.
@@ -59,4 +59,4 @@ Each review round costs a developer run, a re-review and, later, a tester run, s
 
 ## Report
 
-Return findings only, most severe first. For each: a severity (`blocker` = wrong behaviour, spec violation, data loss or broken rule; `major` = likely bug or missing coverage; `minor` = small and safe to leave), `file:line`, the criterion number or rule it breaks, what is wrong, and the concrete fix the developer should make. Mark whether the fix belongs to the **developer** (code or its unit tests) or the **user** (the spec is ambiguous or contradicts itself). End with a one-line verdict: `APPROVE` (no blocker or major), or `CHANGES REQUESTED`, and the commands you ran with their results. If you found nothing, say so plainly. Don't invent findings.
+Return findings only, most severe first. For each: a severity (`blocker` = wrong behaviour, spec violation, data loss or broken rule; `major` = likely bug or missing coverage; `minor` = small and safe to leave; `handoff` = the Tester handoff is wrong, the code is right), `file:line`, the criterion number or rule it breaks, what is wrong, and the concrete fix the developer should make. Mark whether the fix belongs to the **developer** (code or its unit tests) the **orchestrator** (`handoff`), or the **user** (the spec is ambiguous or contradicts itself). End with a one-line verdict: `APPROVE` (no blocker or major; `handoff` and `minor` findings don't prevent it), or `CHANGES REQUESTED`, and the commands you ran with their results. If you found nothing, say so plainly. Don't invent findings.
