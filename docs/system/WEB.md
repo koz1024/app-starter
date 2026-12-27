@@ -19,6 +19,8 @@ Errors on web routes (HTML error pages, the 401 redirect) are handled by `WebExc
 
 ## Auth
 
+A signed-in user lands on `MEMBER_HOME` (`src/shared/auth/memberHome.ts`) after login and registration, and error pages link to it. It is `/pages`, the example `cms` module: point it at your own first page when you remove that module. The session cookie is written and cleared only through `src/shared/auth/authCookie.ts`.
+
 `RolesGuard` is global (`APP_GUARD`). It reads `Authorization: Bearer <token>`, falling back to the `access_token` cookie, and always attempts to parse so `req.user` (and `user.isAdmin` in views) is populated even on public routes.
 
 `@Roles(...)` on a handler: `all` (anyone, including anonymous), `authenticated` (any logged-in user), `owner` (any authenticated user at the guard — the real check is `ownerId` in the service/store; `src/shared/auth/assertOwnerOrAdmin.ts` is the 403 variant with an admin bypass, `assertOwner.ts` is the strict owner-only variant), or any role string matched against `user.role` (e.g. `admin`). Missing token → `401` unless the route allows `all`; wrong role → `403`.

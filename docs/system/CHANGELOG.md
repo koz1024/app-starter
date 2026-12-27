@@ -22,6 +22,7 @@ The scaffolding commands are gone. They wrote whole modules from placeholder tem
 - Unit tests for the generator (`scripts/generate/tests`).
 - `docs/app/e2e-known-failures.md`: a list, empty at first, of e2e tests that fail for reasons outside the feature being built. The `tester` doesn't count them against a feature, and `implement-feature` adds a test only with evidence, such as the same failure on the base commit.
 - `toBoolean` in `src/shared/forms/formParse.ts`.
+- `MEMBER_HOME` (`src/shared/auth/memberHome.ts`): where users land after login, and the home link of error pages. `/pages` was hardcoded in five places outside `cms`, so removing that module broke sign-in. `src/shared/auth/authCookie.ts` replaces two copies of the cookie code.
 
 ### Changed
 

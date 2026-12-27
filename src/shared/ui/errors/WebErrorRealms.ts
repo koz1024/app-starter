@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { JwtUser } from '../../auth/JwtUser';
+import { MEMBER_HOME } from '../../auth/memberHome';
 import { loginRedirectPath } from '../../auth/returnTo';
 
 /** A web surface with its own login, layout and notion of "member", for error pages. */
@@ -20,7 +21,7 @@ export const DEFAULT_WEB_REALM: WebErrorRealm = {
   unauthenticatedPath: loginRedirectPath,
   layout: 'layouts/main',
   isMember: () => true, // any logged-in user
-  homeHref: (member) => (member ? '/pages' : '/'),
+  homeHref: (member) => (member ? MEMBER_HOME : '/'),
 };
 
 @Injectable()

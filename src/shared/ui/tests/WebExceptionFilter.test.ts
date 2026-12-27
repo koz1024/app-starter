@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { MEMBER_HOME } from '../../auth/memberHome';
 import {
   BadRequestException,
   ConflictException,
@@ -146,7 +147,7 @@ describe('WebExceptionFilter', () => {
         layout: 'layouts/main',
         status: 404,
         message: 'Page #9 not found',
-        homeHref: '/pages',
+        homeHref: MEMBER_HOME,
         user: { id: 2, email: 'u@x.io', role: 'user', isAdmin: false },
         pageTitle: '404',
       });
@@ -158,7 +159,7 @@ describe('WebExceptionFilter', () => {
       await filter.respond(new NotFoundException('Cannot GET /nope'), host);
       assert.equal(rec.render.data.message, 'Page not found.');
       assert.equal(rec.render.data.user.email, 'u@x.io');
-      assert.equal(rec.render.data.homeHref, '/pages');
+      assert.equal(rec.render.data.homeHref, MEMBER_HOME);
     });
     it('unmatched URL without a cookie has the public header and links to /', async () => {
       const { filter, host, rec } = setup({ path: '/nope' });

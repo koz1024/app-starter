@@ -9,6 +9,7 @@ import {
 import type { Response } from 'express';
 import { z } from 'zod/v4';
 import { AuthService } from '../../application/services/AuthService';
+import { setAuthCookie, clearAuthCookie } from '../../../../shared/auth/authCookie';
 import { Roles } from '../../../../shared/auth/Roles.decorator';
 
 const RegisterSchema = z.object({
@@ -31,7 +32,7 @@ export class AuthApiController {
     const parsed = RegisterSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException(parsed.error.flatten().fieldErrors);
     const { token } = await this.authService.register(parsed.data);
-    this.setAuthCookie(res, token);
+    setAuthCookie(res, token);
     return res.json({ token });
   }
 
@@ -41,23 +42,14 @@ export class AuthApiController {
     const parsed = LoginSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException(parsed.error.flatten().fieldErrors);
     const { token } = await this.authService.login(parsed.data);
-    this.setAuthCookie(res, token);
+    setAuthCookie(res, token);
     return res.json({ token });
   }
 
   @Post('logout')
   @HttpCode(200)
   logout(@Res({ passthrough: false }) res: Response) {
-    res.clearCookie('access_token');
+    clearAuthCookie(res);
     return res.json({ ok: true });
-  }
-
-  private setAuthCookie(res: Response, token: string) {
-    res.cookie('access_token', token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-      secure: process.env.NODE_ENV === 'production',
-    });
   }
 }

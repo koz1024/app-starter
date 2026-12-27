@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { MEMBER_HOME } from '../../auth/memberHome';
 import { DEFAULT_WEB_REALM, WebErrorRealms, type WebErrorRealm } from '../errors/WebErrorRealms';
 
 const fake = (name: string, matches: (p: string) => boolean): WebErrorRealm => ({
@@ -14,7 +15,7 @@ describe('WebErrorRealms', () => {
   });
   it('default realm: login path, home, membership', () => {
     assert.equal(DEFAULT_WEB_REALM.unauthenticatedPath('/a'), '/login?reason=expired&returnTo=%2Fa');
-    assert.equal(DEFAULT_WEB_REALM.homeHref(true), '/pages');
+    assert.equal(DEFAULT_WEB_REALM.homeHref(true), MEMBER_HOME);
     assert.equal(DEFAULT_WEB_REALM.homeHref(false), '/');
     const u = (role: string) => ({ sub: 1, email: 'x@x.io', role });
     assert.equal(DEFAULT_WEB_REALM.isMember(u('admin')), true);

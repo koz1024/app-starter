@@ -11,6 +11,8 @@ import {
 import type { Response } from 'express';
 import { z } from 'zod/v4';
 import { AuthService } from '../../application/services/AuthService';
+import { setAuthCookie, clearAuthCookie } from '../../../../shared/auth/authCookie';
+import { MEMBER_HOME } from '../../../../shared/auth/memberHome';
 import { Roles } from '../../../../shared/auth/Roles.decorator';
 import { CurrentUser } from '../../../../shared/auth/CurrentUser.decorator';
 import { safeReturnTo } from '../../../../shared/auth/returnTo';
@@ -39,7 +41,7 @@ export class AuthWebController {
     @Query('reason') reason?: unknown,
   ) {
     const safe = safeReturnTo(returnTo);
-    if (user) return res.redirect(safe ?? '/pages');
+    if (user) return res.redirect(safe ?? MEMBER_HOME);
     return res.render('auth/views/login', {
       layout: 'layouts/main',
       pageTitle: 'Login',
@@ -50,7 +52,7 @@ export class AuthWebController {
 
   @Get('register')
   registerPage(@Res() res: Response, @CurrentUser() user?: JwtUser) {
-    if (user) return res.redirect('/pages');
+    if (user) return res.redirect(MEMBER_HOME);
     return res.render('auth/views/register', { layout: 'layouts/main', pageTitle: 'Register' });
   }
 
@@ -69,8 +71,8 @@ export class AuthWebController {
     }
     try {
       const { token } = await this.authService.login(parsed.data);
-      this.setAuthCookie(res, token);
-      return res.redirect(returnTo ?? '/pages');
+      setAuthCookie(res, token);
+      return res.redirect(returnTo ?? MEMBER_HOME);
     } catch (err) {
       if (!(err instanceof UnauthorizedException)) throw err;
       return res.render('auth/views/login', {
@@ -96,8 +98,8 @@ export class AuthWebController {
     }
     try {
       const { token } = await this.authService.register(parsed.data);
-      this.setAuthCookie(res, token);
-      return res.redirect('/pages');
+      setAuthCookie(res, token);
+      return res.redirect(MEMBER_HOME);
     } catch (err) {
       if (!(err instanceof HttpException)) throw err;
       return res.render('auth/views/register', {
@@ -111,16 +113,7 @@ export class AuthWebController {
 
   @Post('auth/logout')
   logout(@Res() res: Response) {
-    res.clearCookie('access_token');
+    clearAuthCookie(res);
     return res.redirect('/login');
-  }
-
-  private setAuthCookie(res: Response, token: string) {
-    res.cookie('access_token', token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-      secure: process.env.NODE_ENV === 'production',
-    });
   }
 }
