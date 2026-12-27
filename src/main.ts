@@ -7,6 +7,7 @@ import hbs from 'hbs';
 import path from 'path';
 import { existsSync } from 'fs';
 import { dateHelper } from './shared/ui/formatDate';
+import { partialDirs } from './shared/ui/partialDirs';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -41,7 +42,7 @@ async function bootstrap() {
   ]);
   app.setViewEngine('hbs');
 
-  hbs.registerPartials(path.join(dir, 'shared', 'ui', 'views', 'components'));
+  for (const partials of partialDirs(dir)) hbs.registerPartials(partials);
 
   hbs.registerHelper('eq', (a: unknown, b: unknown) => a === b);
   hbs.registerHelper('json', (value: unknown) => JSON.stringify(value, null, 2));

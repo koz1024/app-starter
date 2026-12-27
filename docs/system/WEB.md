@@ -15,7 +15,24 @@ Errors on web routes (HTML error pages, the 401 redirect) are handled by `WebExc
 
 `user` (shrunk from the signed-in user: `id`, `email`, `role`, `isAdmin`, `timezone`, and `label`: the name, else the email) is injected into the view data automatically in both paths — handlers don't pass it themselves. Consequence: a handler's return value is the template's data context in both paths. Don't add a second rendering mechanism, and don't put SSR-only constructs in a view.
 
-**Helpers and partials.** Only `eq`, `json` and `date` exist, and each is registered twice — in `src/main.ts` (SSR) and `web/js/app.js` (client) — so a new helper must be added to both. Every `.hbs` in `src/shared/ui/views/components/` is a partial named after its file (`{{> flash}}`, or `{{> myField name="x" value=y}}` with parameters), served to the client by `/_partials`. `{{date value}}` shows a date and time in the signed-in user's timezone (UTC when unknown), the same on both paths; its two copies, `src/shared/ui/formatDate.ts` and `web/js/format-date.js`, are tested against each other. Pre-select an `<option>` with `{{#if (eq id ../model.field)}}selected{{/if}}`. Breadcrumbs are derived from `nav.hbs` by URL prefix, so a route with no nav link shows only its page heading.
+**Helpers and partials.** Only `eq`, `json` and `date` exist, and each is registered twice — in `src/main.ts` (SSR) and `web/js/app.js` (client) — so a new helper must be added to both. Every `.hbs` in `src/shared/ui/views/components/` is a partial named after its file (`{{> flash}}`, or `{{> myField name="x" value=y}}` with parameters), served to the client by `/_partials`. A module keeps its own partials in `src/modules/<module>/views/partials/`, named the same way; names are shared by the whole app, so start them with the module's name. `{{date value}}` shows a date and time in the signed-in user's timezone (UTC when unknown), the same on both paths; its two copies, `src/shared/ui/formatDate.ts` and `web/js/format-date.js`, are tested against each other. Pre-select an `<option>` with `{{#if (eq id ../model.field)}}selected{{/if}}`. Breadcrumbs are derived from `nav.hbs` by URL prefix, so a route with no nav link shows only its page heading.
+
+**Dropdown menu.** `web/js/menu.js` is an Alpine component; Escape, a click outside or choosing an item closes it.
+
+```html
+<div class="menu" x-data="menu" @keydown.escape="onEscape($event)" @click.outside="close()">
+  <button type="button" class="menu__button" :aria-expanded="open" @click="toggle()" aria-haspopup="true" aria-label="More"><i data-lucide="more-horizontal"></i></button>
+  <div class="menu__items" x-show="open" x-cloak @click="onItem()">
+    <a class="menu__item" href="/x">Open</a>
+    <button type="button" class="menu__item menu__item--danger" hx-delete="/x/1">Delete</button>
+  </div>
+</div>
+```
+
+## Downloads and large bodies
+
+- **CSV:** build the text with `toCsv(header, rows)` and answer with `sendCsv(res, 'name.csv', body)` (`src/shared/csv`): UTF-8 with a byte order mark, quoting, and an apostrophe before a cell a spreadsheet would run as a formula. The handler takes `@Res() res` and returns nothing. Link to it with a plain `<a href download>`, not `hx-get`. The file name is never user input.
+- **Large JSON bodies:** the limit is 100 KB. `allowLargeJson(app, ['/api/docs'], '4mb')` (`src/shared/http/largeJson.ts`), called in `main.ts` before `listen`, raises it under the given paths only. Don't call `useBodyParser` by hand: it drops the default parser.
 
 ## Auth
 

@@ -72,4 +72,31 @@ test.describe('hybrid render', { tag: '@hybrid-render' }, () => {
     await expect(page.locator('body')).not.toContainText('"template"');
     await context.close();
   });
+
+  test('a dropdown menu opens, and closes on Escape, a click outside and a choice', async ({ browser }) => {
+    const { context, page } = await signedIn(browser);
+    await page.goto('/pages');
+    await page.waitForFunction(() => typeof (window as any).Alpine !== 'undefined');
+    // No page of the kit has a menu yet: the markup is the one in docs/system/WEB.md.
+    await page.evaluate(() => {
+      document.querySelector('#main .page-header')!.insertAdjacentHTML('beforeend', `
+        <div class="menu" x-data="menu" @keydown.escape="onEscape($event)" @click.outside="close()">
+          <button type="button" class="menu__button" :aria-expanded="open" @click="toggle()" aria-haspopup="true">More</button>
+          <div class="menu__items" x-show="open" x-cloak @click="onItem()"><button type="button" class="menu__item">Pick me</button></div>
+        </div>`);
+    });
+    const button = page.getByRole('button', { name: 'More', exact: true });
+    const item = page.getByRole('button', { name: 'Pick me' });
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await expect(item).toBeHidden();
+    const closers = [() => page.keyboard.press('Escape'), () => page.locator('#main h1').click(), () => item.click()];
+    for (const close of closers) {
+      await button.click();
+      await expect(item).toBeVisible();
+      await close();
+      await expect(item).toBeHidden();
+    }
+    await expect(button).toBeFocused();
+    await context.close();
+  });
 });

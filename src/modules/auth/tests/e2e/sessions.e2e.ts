@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import mysql from 'mysql2/promise';
-import { userApi } from '../../../../shared/tests/support/e2e';
+import { unique, userApi } from '../../../../shared/tests/support/e2e';
 
 /** A session is checked against the user's row on every request: no API changes these columns, so the test does. */
 test.describe('sessions', { tag: '@sessions' }, () => {
@@ -24,7 +24,7 @@ test.describe('sessions', { tag: '@sessions' }, () => {
 
   test('a changed role counts from the next request, with the same token', async () => {
     const owner = await userApi();
-    const page = await owner.post<{ id: number }>('/api/pages', { title: 'Role test', content: 'x' });
+    const page = await owner.post<{ id: number }>('/api/pages', { title: unique('Role test'), content: 'x' });
     const other = await userApi();
     const rename = () => other.raw.put(`/api/pages/${page.id}`, { data: { title: 'Renamed' } });
     expect((await rename()).status()).toBe(403);
