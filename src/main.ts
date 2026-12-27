@@ -7,6 +7,7 @@ import hbs from 'hbs';
 import path from 'path';
 import { existsSync } from 'fs';
 import { dateHelper } from './shared/ui/formatDate';
+import { appName } from './shared/ui/appIdentity';
 import { partialDirs } from './shared/ui/partialDirs';
 
 async function bootstrap() {
@@ -44,6 +45,7 @@ async function bootstrap() {
 
   for (const partials of partialDirs(dir)) hbs.registerPartials(partials);
 
+  app.setLocal('appName', appName());
   hbs.registerHelper('eq', (a: unknown, b: unknown) => a === b);
   hbs.registerHelper('json', (value: unknown) => JSON.stringify(value, null, 2));
   hbs.registerHelper('date', dateHelper);

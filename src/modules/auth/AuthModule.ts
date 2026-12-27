@@ -2,14 +2,15 @@ import { Module, OnModuleInit } from '@nestjs/common';
 import { AuthService } from './application/services/AuthService';
 import { UserStore } from './infrastructure/stores/UserStore';
 import { UserQuery } from './application/queries/UserQuery';
+import { HomePages } from './application/home/HomePages';
 import { Sessions } from '../../shared/auth/Sessions';
 import { AuthApiController } from './infrastructure/controllers/AuthApiController';
 import { AuthWebController } from './infrastructure/controllers/AuthWebController';
 
 @Module({
   controllers: [AuthApiController, AuthWebController],
-  providers: [AuthService, UserStore, UserQuery],
-  exports: [UserStore, UserQuery],
+  providers: [AuthService, UserStore, UserQuery, HomePages],
+  exports: [UserStore, UserQuery, HomePages],
 })
 export class AuthModule implements OnModuleInit {
   constructor(

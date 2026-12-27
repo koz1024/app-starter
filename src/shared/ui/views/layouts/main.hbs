@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <!-- A page missing from the history cache is loaded normally instead of showing its JSON -->
   <meta name="htmx-config" content='{"refreshOnHistoryMiss":true}' />
-  <title>{{pageTitle}}{{#unless pageTitle}}App{{/unless}}</title>
+  <title>{{pageTitle}}{{#unless pageTitle}}{{appName}}{{/unless}}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
@@ -44,7 +44,7 @@
   <header class="public-header">
     <a class="sidebar__brand" href="/">
       <span class="sidebar__logo"><i data-lucide="layout-dashboard"></i></span>
-      App
+      {{appName}}
     </a>
     <div class="public-header__actions">
       <a class="btn btn--ghost" href="/login">Login</a>

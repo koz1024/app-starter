@@ -786,3 +786,11 @@ input[type="radio"]:not(.plain):disabled { opacity: 0.45; cursor: not-allowed; }
 .menu__item:disabled { opacity: 0.45; cursor: not-allowed; }
 .menu__item--danger { color: var(--danger); }
 .menu__item--danger:hover:not(:disabled) { background: var(--danger-soft); color: var(--danger); }
+
+/* =========================================================
+   Landing page
+   ========================================================= */
+.landing { text-align: center; }
+.landing h1 { margin-bottom: 0.5rem; }
+.landing__tagline { color: var(--text-muted); margin-bottom: 1.5rem; }
+.landing .form-actions { justify-content: center; }

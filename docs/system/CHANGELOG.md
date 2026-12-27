@@ -29,6 +29,7 @@ The scaffolding commands are gone. They wrote whole modules from placeholder tem
 - A job queue in the database, `src/shared/jobs` (global `JobsModule`, tables `jobs` and `job_schedules`): `JobQueue.enqueue` with delays and unique keys, recurring schedules (every N minutes, or daily at a local time), retries with growing delays, `onDead` hooks, and safe takeover when a worker dies. Dead jobs are listed and retried with `npm run jobs`. It runs in the web process or in one of its own (`JOBS_*` in `.env.example`) and does nothing until a module registers a job type. See ARCHITECTURE.md, "Background jobs". `drizzle.config.ts` now also reads schemas under `src/shared`.
 - Partials of a module's own, in `src/modules/<module>/views/partials/`; a dropdown menu (`.menu`, `web/js/menu.js`); CSV downloads that are safe to open in a spreadsheet (`src/shared/csv`); `allowLargeJson` for a larger JSON limit on chosen paths, which keeps the raw body the payment webhook needs.
 - `src/shared/html`: allow-list cleaning of HTML from users (`cleanHtml`, `cleanBasicHtml`), plain text and previews of it (`htmlToText`, `excerpt`). New dependency: `sanitize-html`.
+- `GET /`: a landing page for visitors, and for members a redirect to `MEMBER_HOME` or a page a module registers with `HomePages` (`auth/public.ts`). `RenderView` lets a `@RenderX` handler choose its template and title. `APP_NAME` now also names the layout, and `APP_TAGLINE` is new.
 
 ### Changed
 
@@ -46,6 +47,7 @@ The scaffolding commands are gone. They wrote whole modules from placeholder tem
 - The login and register pages no longer hide or print a server error: a database failure at login used to read "Invalid credentials.", and one at registration showed the raw exception text. Both are the ordinary error page now.
 - `{{date …}}` used the server's timezone on a full page load and the browser's after an HTMX swap, so the same date could change by hours. Both now use the signed-in user's timezone, which the login and register forms take from the browser.
 - **Security:** a `cms` page's content was stored and shown as written, so any registered user could publish a page that runs a script in its readers' browsers. It is now cleaned on create and update. Pages saved before the upgrade are not changed: save them again, or clean them with a script.
+- The logo in the navigation linked to `/`, which answered 404.
 
 ### Upgrading an app
 

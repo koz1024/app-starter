@@ -1,5 +1,6 @@
 import type { EmailGateway, EmailMessage, EmailSendResult } from './EmailGateway';
-import { readString, optionalString, appName } from './readConfig';
+import { readString, optionalString } from './readConfig';
+import { appName } from '../../../../shared/ui/appIdentity';
 import { ProviderError } from './ProviderError';
 
 const BASE_URL = 'https://api.resend.com';

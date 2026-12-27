@@ -5,17 +5,21 @@ import {
   Body,
   Res,
   Query,
+  Headers,
   HttpException,
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { z } from 'zod/v4';
 import { AuthService } from '../../application/services/AuthService';
+import { HomePages } from '../../application/home/HomePages';
 import { setAuthCookie, clearAuthCookie } from '../../../../shared/auth/authCookie';
 import { MEMBER_HOME } from '../../../../shared/auth/memberHome';
 import { Roles } from '../../../../shared/auth/Roles.decorator';
 import { CurrentUser } from '../../../../shared/auth/CurrentUser.decorator';
 import { safeReturnTo } from '../../../../shared/auth/returnTo';
+import { RenderX, RenderRedirect, RenderView } from '../../../../shared/ui/render-x.interceptor';
+import { appName, appTagline } from '../../../../shared/ui/appIdentity';
 import type { JwtUser } from '../../../../shared/auth/JwtUser';
 
 const RegisterSchema = z.object({
@@ -33,7 +37,28 @@ const LoginSchema = z.object({
 @Controller()
 @Roles('all')
 export class AuthWebController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly homes: HomePages,
+  ) {}
+
+  // A handler with @RenderX declares an (unused) @Res(): the interceptor sends the response.
+  @Get()
+  @RenderX('auth/views/landing', '${appName}')
+  landing(
+    @Res() _res: Response,
+    @CurrentUser() user?: JwtUser,
+    @Query() query: Record<string, unknown> = {},
+    @Headers('hx-request') hxRequest?: string,
+  ): Promise<RenderView | RenderRedirect> | RenderRedirect | Record<string, unknown> {
+    if (user) {
+      const page = this.homes.current();
+      return page ? page.render(user, query) : new RenderRedirect(MEMBER_HOME);
+    }
+    // An expired session on an HTMX navigation must reach login, not show the landing page in the shell.
+    if (hxRequest === 'true') throw new UnauthorizedException('Authentication required');
+    return { appName: appName(), tagline: appTagline() };
+  }
 
   @Get('login')
   loginPage(

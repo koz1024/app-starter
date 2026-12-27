@@ -93,7 +93,7 @@ The modules today: `auth` (users, JWT login/register), `integration`, `payment` 
    npm run start:dev     # builds with swc in watch mode + runs with --watch
    ```
 
-   The app listens on `http://localhost:<PORT>` (default `3000`). Visit `/pages` (public) or `/login` to sign in as the seeded admin and manage pages at `/pages/new`.
+   The app listens on `http://localhost:<PORT>` (default `3000`). Visit `/` for the landing page, `/pages` (public) or `/login` to sign in as the seeded admin and manage pages at `/pages/new`.
 
 ## Environment variables
 
@@ -101,6 +101,7 @@ The modules today: `auth` (users, JWT login/register), `integration`, `payment` 
 | --- | --- |
 | `NODE_ENV` | `development` / `production` |
 | `PORT` | HTTP port the Nest app listens on |
+| `APP_NAME` / `APP_TAGLINE` | The name shown in the navigation, on the landing page and to vendors (default "App"), and the optional line under it on the landing page |
 | `DATABASE_URL` | mysql2 connection string, e.g. `mysql://root:password@localhost:3306/appdb` |
 | `JWT_SECRET` | Signing secret for access tokens — set a long random value outside of dev |
 | `JWT_EXPIRES_IN` | Token lifetime, e.g. `7d` |

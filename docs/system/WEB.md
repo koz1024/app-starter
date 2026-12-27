@@ -11,6 +11,8 @@ How a web handler turns data into HTML or a JSON template, and how access is dec
 
 On the client, `app.js` runs once per page load even though htmx re-executes body scripts on Back/Forward; a script you add at the end of a layout must tolerate that too (start with an "already loaded" check if it adds listeners). A `GET` answered before the partials are loaded is sent again once they are; another verb is not, so its handler should answer with `HX-Location` or an event rather than content to swap. A page missing from htmx's history cache is loaded in full (`refreshOnHistoryMiss` in the layout; a layout of your own needs the same `htmx-config` meta).
 
+A handler may return `new RenderRedirect(path)` to redirect instead of rendering, or `new RenderView(template, data, title?)` to choose its own template and title. Both work on both paths.
+
 Errors on web routes (HTML error pages, the 401 redirect) are handled by `WebExceptionFilter`; see [Errors: what reaches the user](CONVENTIONS.md#errors-what-reaches-the-user).
 
 `user` (shrunk from the signed-in user: `id`, `email`, `role`, `isAdmin`, `timezone`, and `label`: the name, else the email) is injected into the view data automatically in both paths — handlers don't pass it themselves. Consequence: a handler's return value is the template's data context in both paths. Don't add a second rendering mechanism, and don't put SSR-only constructs in a view.
@@ -49,7 +51,11 @@ They are allow-lists: `id`, `class`, `hx-*`, `x-*`, `on*` and `javascript:` neve
 
 ## Auth
 
-A signed-in user lands on `MEMBER_HOME` (`src/shared/auth/memberHome.ts`) after login and registration, and error pages link to it. It is `/pages`, the example `cms` module: point it at your own first page when you remove that module. The session cookie is written and cleared only through `src/shared/auth/authCookie.ts`.
+A signed-in user lands on `MEMBER_HOME` (`src/shared/auth/memberHome.ts`) after login and registration, and error pages link to it. It is `/pages`, the example `cms` module: point it at your own first page when you remove that module.
+
+`GET /` shows visitors a landing page (`auth/views/landing.hbs`, with `APP_NAME` and `APP_TAGLINE`) and sends members to `MEMBER_HOME`. To show a member a page *at* `/`, register one from your module's `onModuleInit`: `homePages.use({ render: (user, query) => Promise<RenderView | RenderRedirect> })`, with `HomePages` from `auth/public.ts`; only then may `MEMBER_HOME` be `/`. `{{appName}}` is available in the layout and what it draws on a full page, not in views, which HTMX also renders in the browser: pass it in the data there.
+
+The session cookie is written and cleared only through `src/shared/auth/authCookie.ts`.
 
 `RolesGuard` is global (`APP_GUARD`). It reads `Authorization: Bearer <token>`, falling back to the `access_token` cookie, and always attempts to authenticate so `req.user` (and `user.isAdmin` in views) is populated even on public routes.
 
