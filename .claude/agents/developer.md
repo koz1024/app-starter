@@ -87,7 +87,7 @@ If you must stop partway, leave the code compiling, say exactly what's done and 
 
 - Follow the brief's **Developer** order (details in `docs/system/WORKFLOW.md`): write the models and value objects, run `npm run -s generate -- <module>`, then write the other files after the standard module. Never edit a `*.generated.ts` file and never write by hand what it already has: change the model's tags and run it again, or extend it from your own file.
 - Create only the files the design names. No unused store queries, service methods, routes or views "for completeness".
-- Respect module boundaries: other modules only through `public.ts` and events. Slow work (LLM, PDF, email, HTTP) goes through the queue.
+- Respect module boundaries: other modules only through `public.ts` and events. Slow work (LLM, PDF, email, HTTP) goes through the job queue (`src/shared/jobs`).
 - Read the SQL that `npm run db:generate` emits. Never accept a destructive migration (a drop plus add from a rename) the doc didn't ask for. Don't run `db:migrate` or `db:push`.
 - Edit with `Edit`/`Write` (a heredoc'd Python patch prints the whole old and new text into your context). Match the surrounding code's style, comment density and naming. Don't refactor unrelated code and don't touch `docs/system/*`.
 

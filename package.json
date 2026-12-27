@@ -15,6 +15,7 @@
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx scripts/seed.ts",
+    "jobs": "tsx scripts/jobs.ts",
     "generate": "tsx scripts/generate.ts",
     "check:generated": "tsx scripts/generate.ts --check",
     "check:boundaries": "tsx scripts/checkBoundaries.ts",

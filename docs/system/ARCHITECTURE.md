@@ -20,7 +20,7 @@ Cross-cutting code belongs in `src/shared/` (`auth/`, `persistence/`, `ui/`, `ev
 
 1. **Public surface.** Each module that others use has a `public.ts`. It re-exports only what other modules may use: query classes, read DTO types (`*View`), narrow commands, ports, and event types. A file in module X may import from module Y **only through `../Y/public`**. The one exception is a `*Module.ts` at the module root, which may import another module's root `*Module` for Nest wiring.
 2. **No foreign entities.** Anything exported to another module returns plain read DTOs, not domain models (for example `type PageView = ReturnType<Page['toJSON']>`). A module never imports another module's `domain/` or `infrastructure/`.
-3. **Events, not reach-in.** State changes other modules may care about are published on the in-process `EventBus` (`src/shared/events/EventBus.ts`, global). Handlers run after the publisher's write, and a failing handler is logged, never thrown at the publisher. `publish` awaits every handler in turn, so **a handler must stay fast**: work that takes real time (an LLM call, a PDF, anything calling a vendor) goes into a queue the handler only enqueues into. To subscribe, inject `EventBus` and call `bus.on<E>(TYPE, handler)` in `onModuleInit`, importing the constant and type from the publisher's `public.ts`. List every event in [docs/app/architecture.md](../app/architecture.md).
+3. **Events, not reach-in.** State changes other modules may care about are published on the in-process `EventBus` (`src/shared/events/EventBus.ts`, global). Handlers run after the publisher's write, and a failing handler is logged, never thrown at the publisher. `publish` awaits every handler in turn, so **a handler must stay fast**: work that takes real time (an LLM call, a PDF, anything calling a vendor) goes into the job queue, which the handler only enqueues into (see [Background jobs](#background-jobs)). To subscribe, inject `EventBus` and call `bus.on<E>(TYPE, handler)` in `onModuleInit`, importing the constant and type from the publisher's `public.ts`. List every event in [docs/app/architecture.md](../app/architecture.md).
 4. **Crossing a boundary the other way.** When a lower module needs something only a higher one knows, the lower module owns a port (an interface plus a registry, exported from its `public.ts`) and the higher module registers an implementation in `onModuleInit`. `WebErrorRealms` (`src/shared/ui/errors`) is the kit's example: a module with its own layout or login registers a realm.
 5. **Enforced.** `npm run check:boundaries` fails on any violation of rule 1. Run it with `typecheck` and `test`.
 
@@ -30,6 +30,21 @@ Cross-cutting code belongs in `src/shared/` (`auth/`, `persistence/`, `ui/`, `ev
 2. Register the module in `src/AppModule.ts`. Add `public.ts` with only what others need, when others need something.
 3. Add a nav link in `src/shared/ui/views/components/nav.hbs`, and a row to the module map in [docs/app/architecture.md](../app/architecture.md).
 4. Run `npm run check:boundaries`.
+
+## Background jobs
+
+`src/shared/jobs/` is a database-backed queue (tables `jobs` and `job_schedules`, global `JobsModule`). A module registers a handler per job type in `onModuleInit` (`JobRegistry.register`), enqueues with `JobQueue.enqueue({ type, payload, runAt?, uniqueKey? })`, and sets recurring schedules (every N minutes, or daily at a local time in a timezone) with `JobScheduler.set`, in `onApplicationBootstrap`, once every type is registered. The worker runs in the web process unless `JOBS_WORKER=off`; any process can enqueue. A failed job is retried up to 8 times with growing delays, then marked dead; a handler throws `PermanentJobError` to skip the retries. Dead jobs are listed and retried with `npm run -s jobs -- dead` and `-- retry`. While no type is registered the worker does nothing.
+
+Rules for every job type:
+
+- **Handlers must be idempotent**: a job can run more than once (a worker that died, or lost the database, is replaced and the job runs again).
+- **Payloads, keys and error messages hold ids only**: finished and dead rows are kept forever, so never put texts or secrets in them. An app with frequent schedules should add a job that deletes old `succeeded` rows.
+- **The unique key must determine the work**: while a job with the key is waiting, a second one is not added and its payload and run time are dropped.
+- **There is no time limit per job**: every outside call (HTTP, LLM) needs its own timeout.
+- **A frequent schedule should set a low `maxAttempts`**, as the next run comes soon anyway.
+- **Something to undo or record when a job dies** goes in `onDead`: `register(type, handler, { onDead })` calls it with `{ id, payload }` when a job of the type dies (last try, `PermanentJobError`, or a worker that stopped on the last try). It must be idempotent; a failing hook is logged and not retried. Build an error that must hold no row values with `safeJobError(what, error)`.
+- **Enqueuing is not part of the caller's transaction.** Work that involves money or syncing with an outside system also needs a reconciliation pass.
+- Tests of other modules use `RecordingJobQueue` and `RecordingJobScheduler` (`src/shared/jobs/tests/`).
 
 ## Validation: two distinct layers
 

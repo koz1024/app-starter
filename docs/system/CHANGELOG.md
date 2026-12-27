@@ -26,6 +26,7 @@ The scaffolding commands are gone. They wrote whole modules from placeholder tem
 - `toBoolean` in `src/shared/forms/formParse.ts`.
 - `MEMBER_HOME` (`src/shared/auth/memberHome.ts`): where users land after login, and the home link of error pages. `/pages` was hardcoded in five places outside `cms`, so removing that module broke sign-in. `src/shared/auth/authCookie.ts` replaces two copies of the cookie code.
 - `src/shared/time`: calendar dates (`todayIn`, `addDays`, `mondayOf`, labels) and local time in a timezone (`toLocalParts`, `fromLocalParts`, `dayStart`), correct across clock changes. Both apps built on the kit had written their own.
+- A job queue in the database, `src/shared/jobs` (global `JobsModule`, tables `jobs` and `job_schedules`): `JobQueue.enqueue` with delays and unique keys, recurring schedules (every N minutes, or daily at a local time), retries with growing delays, `onDead` hooks, and safe takeover when a worker dies. Dead jobs are listed and retried with `npm run jobs`. It runs in the web process or in one of its own (`JOBS_*` in `.env.example`) and does nothing until a module registers a job type. See ARCHITECTURE.md, "Background jobs". `drizzle.config.ts` now also reads schemas under `src/shared`.
 
 ### Changed
 

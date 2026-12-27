@@ -22,6 +22,7 @@ src/
     errors/       # asBadRequest, requireText
     forms/        # form-parsing helpers for web controllers
     tests/support # helpers for the Playwright e2e specs
+    jobs/         # database-backed job queue, schedules and worker (global)
     time/         # calendar dates, local time in a timezone
     ui/           # RenderX interceptor, error filter, layouts, shared components, /_partials
   modules/
@@ -75,7 +76,7 @@ The modules today: `auth` (users, JWT login/register), `integration`, `payment` 
 4. Generate and apply migrations:
 
    ```bash
-   npm run db:generate   # reads every modules/**/infrastructure/schemas/*.ts, writes SQL into drizzle/
+   npm run db:generate   # reads every src/{modules,shared}/**/infrastructure/schemas/*.ts, writes SQL into drizzle/
    npm run db:migrate    # applies pending migrations to the database
    ```
 
@@ -103,6 +104,7 @@ The modules today: `auth` (users, JWT login/register), `integration`, `payment` 
 | `JWT_SECRET` | Signing secret for access tokens — set a long random value outside of dev |
 | `JWT_EXPIRES_IN` | Token lifetime, e.g. `7d` |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Credentials `db:seed` uses to create the initial admin account |
+| `JOBS_WORKER` / `JOBS_CONCURRENCY` / `JOBS_POLL_MS` / `JOBS_LEASE_MS` / `JOBS_SHUTDOWN_MS` | Background jobs: worker `on` (default) or `off` for this process (it can still enqueue); jobs at once (5); poll wait (1000 ms); how long a dead worker's job stays claimed (60000 ms); how long shutdown waits for running jobs (25000 ms). The host's stop grace period must exceed `JOBS_SHUTDOWN_MS` (`docker stop` allows only 10 s by default). A separate worker is the same build with its own `PORT` and `JOBS_WORKER=on`, the web process set to `off`. |
 
 ## Scripts
 
@@ -124,6 +126,7 @@ The modules today: `auth` (users, JWT login/register), `integration`, `payment` 
 | `npm test` / `npm run -s test:changed` / `npm run -s test:scoped -- <module>` | Unit tests: all, the modules with uncommitted changes, or the named ones |
 | `npm run verify:up` / `verify:down` / `verify:status` | Throwaway MySQL container and compiled app for end-to-end checks (ports 3307 / 3999, `VERIFY_DB_PORT` / `VERIFY_APP_PORT`) |
 | `npm run -s e2e [-- <module>… \| --feature NNN]` | Playwright specs against the verification environment |
+| `npm run -s jobs -- dead [--type t] [--limit n]` / `-- retry <id>` / `-- retry --type t` | List dead background jobs, retry one or all of a type |
 | `npm run usage` | Token usage per run of the latest Claude Code session in this repo |
 
 ## Auth model
