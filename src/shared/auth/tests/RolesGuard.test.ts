@@ -11,12 +11,12 @@ const TOKENS: Record<string, { sub: number; email: string; role: string }> = {
 
 function run(meta: string[] | undefined, auth?: { bearer?: string; cookie?: string }) {
   const reflector = { getAllAndOverride: () => meta } as any;
-  const jwt = {
-    verifyAsync: async (t: string) => {
-      if (!TOKENS[t]) throw new Error('bad');
-      return TOKENS[t];
+  const sessions = {
+    authenticate: async (t: string) => {
+      if (t === 'db-down') throw new Error('database is down');
+      return TOKENS[t] ?? null;
     },
-  } as any;
+  };
   const req: any = {
     headers: auth?.bearer ? { authorization: `Bearer ${auth.bearer}` } : {},
     cookies: auth?.cookie ? { access_token: auth.cookie } : {},
@@ -26,7 +26,7 @@ function run(meta: string[] | undefined, auth?: { bearer?: string; cookie?: stri
     getClass: () => null,
     switchToHttp: () => ({ getRequest: () => req }),
   } as any;
-  const result = new RolesGuard(reflector, jwt).canActivate(ctx);
+  const result = new RolesGuard(reflector, sessions).canActivate(ctx);
   return { result, req };
 }
 
@@ -75,6 +75,10 @@ describe('RolesGuard', () => {
         assert.equal(await run(meta, { bearer: 'nope' }).result, true);
       }
     });
+  });
+
+  it('a failing user lookup is an error, not a sign-out', async () => {
+    await assert.rejects(run(['authenticated'], { bearer: 'db-down' }).result, /database is down/);
   });
 
   describe("combined ['admin', 'editor']", () => {

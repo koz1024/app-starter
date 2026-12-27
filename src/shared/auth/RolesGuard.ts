@@ -6,16 +6,16 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { JwtService } from '@nestjs/jwt';
 import { ROLES_KEY } from './Roles.decorator';
 import type { JwtUser } from './JwtUser';
 import { extractToken } from './extractToken';
+import type { Sessions } from './Sessions';
 
 @Injectable()
 export class RolesGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
-    private readonly jwtService: JwtService,
+    private readonly sessions: Pick<Sessions, 'authenticate'>,
   ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
@@ -26,17 +26,12 @@ export class RolesGuard implements CanActivate {
 
     const req = ctx.switchToHttp().getRequest();
 
-    // Always attempt token parsing so req.user is available on public routes too.
+    // Always attempt authentication so req.user is available on public routes too.
     const token = extractToken(req);
     if (token) {
-      try {
-        const user: JwtUser = await this.jwtService.verifyAsync(token);
-        req.user = user;
-      } catch {
-        if (!requiredRoles.includes('all')) {
-          throw new UnauthorizedException('Invalid token');
-        }
-      }
+      const user = await this.sessions.authenticate(token);
+      if (user) req.user = user;
+      else if (!requiredRoles.includes('all')) throw new UnauthorizedException('Invalid token');
     }
 
     if (requiredRoles.includes('all')) return true;

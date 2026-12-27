@@ -3,13 +3,12 @@ import {
   ConflictException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import bcrypt from 'bcryptjs';
 import { UserStore } from '../../infrastructure/stores/UserStore';
 import { Email } from '../../domain/valueObjects/Email';
 import { asBadRequest } from '../../../../shared/errors/domainErrors';
 import { isDuplicateKeyError } from '../../../../shared/persistence/isDuplicateKeyError';
-import type { JwtUser } from '../../../../shared/auth/JwtUser';
+import { Sessions } from '../../../../shared/auth/Sessions';
 
 export interface RegisterDto {
   email: string;
@@ -25,7 +24,7 @@ export interface LoginDto {
 export class AuthService {
   constructor(
     private readonly userStore: UserStore,
-    private readonly jwtService: JwtService,
+    private readonly sessions: Sessions,
   ) {}
 
   async register(dto: RegisterDto): Promise<{ token: string }> {
@@ -36,7 +35,7 @@ export class AuthService {
     const passwordHash = await bcrypt.hash(dto.password, 12);
     try {
       const user = await this.userStore.create({ email: email.toString(), passwordHash, role: 'user' });
-      return { token: this.sign(user.id, user.email.toString(), user.role) };
+      return { token: this.sessions.issue(user.id, user.sessionVersion) };
     } catch (e) {
       // Two registrations at once: both passed the check above, and the unique index refused one.
       if (isDuplicateKeyError(e)) throw new ConflictException('Email already registered');
@@ -51,11 +50,6 @@ export class AuthService {
     const valid = await bcrypt.compare(dto.password, user.passwordHash);
     if (!valid) throw new UnauthorizedException('Invalid credentials');
 
-    return { token: this.sign(user.id, user.email.toString(), user.role) };
-  }
-
-  private sign(sub: number, email: string, role: string): string {
-    const payload: JwtUser = { sub, email, role };
-    return this.jwtService.sign(payload);
+    return { token: this.sessions.issue(user.id, user.sessionVersion) };
   }
 }

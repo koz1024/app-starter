@@ -13,7 +13,7 @@ On the client, `app.js` runs once per page load even though htmx re-executes bod
 
 Errors on web routes (HTML error pages, the 401 redirect) are handled by `WebExceptionFilter`; see [Errors: what reaches the user](CONVENTIONS.md#errors-what-reaches-the-user).
 
-`user` (shrunk from the JWT: `id`, `email`, `role`, `isAdmin`) is injected into the view data automatically in both paths — handlers don't pass it themselves. Consequence: a handler's return value is the template's data context in both paths. Don't add a second rendering mechanism, and don't put SSR-only constructs in a view.
+`user` (shrunk from the signed-in user: `id`, `email`, `role`, `isAdmin`) is injected into the view data automatically in both paths — handlers don't pass it themselves. Consequence: a handler's return value is the template's data context in both paths. Don't add a second rendering mechanism, and don't put SSR-only constructs in a view.
 
 **Helpers and partials.** Only `eq`, `json` and `date` exist, and each is registered twice — in `src/main.ts` (SSR) and `web/js/app.js` (client) — so a new helper must be added to both. Every `.hbs` in `src/shared/ui/views/components/` is a partial named after its file (`{{> flash}}`, or `{{> myField name="x" value=y}}` with parameters), served to the client by `/_partials`. Pre-select an `<option>` with `{{#if (eq id ../model.field)}}selected{{/if}}`. Breadcrumbs are derived from `nav.hbs` by URL prefix, so a route with no nav link shows only its page heading.
 
@@ -21,10 +21,12 @@ Errors on web routes (HTML error pages, the 401 redirect) are handled by `WebExc
 
 A signed-in user lands on `MEMBER_HOME` (`src/shared/auth/memberHome.ts`) after login and registration, and error pages link to it. It is `/pages`, the example `cms` module: point it at your own first page when you remove that module. The session cookie is written and cleared only through `src/shared/auth/authCookie.ts`.
 
-`RolesGuard` is global (`APP_GUARD`). It reads `Authorization: Bearer <token>`, falling back to the `access_token` cookie, and always attempts to parse so `req.user` (and `user.isAdmin` in views) is populated even on public routes.
+`RolesGuard` is global (`APP_GUARD`). It reads `Authorization: Bearer <token>`, falling back to the `access_token` cookie, and always attempts to authenticate so `req.user` (and `user.isAdmin` in views) is populated even on public routes.
 
 `@Roles(...)` on a handler: `all` (anyone, including anonymous), `authenticated` (any logged-in user), `owner` (any authenticated user at the guard — the real check is `ownerId` in the service/store; `src/shared/auth/assertOwnerOrAdmin.ts` is the 403 variant with an admin bypass, `assertOwner.ts` is the strict owner-only variant), or any role string matched against `user.role` (e.g. `admin`). Missing token → `401` unless the route allows `all`; wrong role → `403`.
 
-Use `@CurrentUser()` to reach the JWT user. An `@owner` field is assigned from `user.sub` on create and is never accepted from a request body.
+**Sessions** (`src/shared/auth/Sessions.ts`). A token holds the user id and `users.session_version`, nothing else. Every request loads the user through the loader the `auth` module registers, so a changed role or a removed user counts from the next request. `UserStore.endSessions(id)` bumps the version, which signs the user out everywhere. Call it when an account is blocked. A plain logout only clears that browser's cookie. A database failure during the lookup is a 500, not a sign-out.
+
+Use `@CurrentUser()` to reach the signed-in user. An `@owner` field is assigned from `user.sub` on create and is never accepted from a request body.
 
 Service and store methods on an owned model take an optional `ownerId`, as in the [standard module](standard-module/README.md). When it is passed, list/search are filtered to that owner and get/update/delete return 404 if the row is not theirs. Omit it for unscoped access (public resources, or an admin). Controllers pass `ownerScope(user)` from `src/shared/auth/ownerScope.ts` — `undefined` for admins, `user.sub` otherwise.

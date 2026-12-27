@@ -7,6 +7,8 @@ export class User {
   readonly email: Email;
   readonly passwordHash: string;
   readonly role: UserRole;
+  /** Session tokens carry it; bumping it ends every session. */
+  readonly sessionVersion: number;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 
@@ -15,6 +17,7 @@ export class User {
     email: string;
     passwordHash: string;
     role: UserRole;
+    sessionVersion: number;
     createdAt: Date;
     updatedAt: Date;
   }) {
@@ -22,6 +25,7 @@ export class User {
     this.email = Email.create(params.email);
     this.passwordHash = params.passwordHash;
     this.role = params.role;
+    this.sessionVersion = params.sessionVersion;
     this.createdAt = params.createdAt;
     this.updatedAt = params.updatedAt;
   }

@@ -1,15 +1,12 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { BadRequestException, ConflictException, UnauthorizedException } from '@nestjs/common';
-import type { JwtService } from '@nestjs/jwt';
 import { AuthService } from '../../application/services/AuthService';
-import { FakeUserStore } from '../fixtures/userFakes';
-
-const jwt = { sign: (payload: { sub: number }) => `token:${payload.sub}` } as unknown as JwtService;
+import { FakeUserStore, fakeSessions } from '../fixtures/userFakes';
 
 function setup() {
   const store = new FakeUserStore();
-  return { store, service: new AuthService(store.asStore(), jwt) };
+  return { store, service: new AuthService(store.asStore(), fakeSessions) };
 }
 
 describe('AuthService.register', () => {
@@ -19,7 +16,7 @@ describe('AuthService.register', () => {
     const [user] = store.users;
     assert.equal(user.email.toString(), 'new@example.com');
     assert.equal(user.role, 'user');
-    assert.equal(token, `token:${user.id}`);
+    assert.equal(token, `token:${user.id}:1`);
   });
 
   it('answers an invalid email with 400, not 500', async () => {
@@ -46,7 +43,7 @@ describe('AuthService.login', () => {
   it('signs in with the right password, and answers an unknown email and a wrong password alike', async () => {
     const { store, service } = setup();
     await service.register({ email: 'a@example.com', password: 'secret-pw' });
-    assert.equal((await service.login({ email: ' A@example.com ', password: 'secret-pw' })).token, `token:${store.users[0].id}`);
+    assert.equal((await service.login({ email: ' A@example.com ', password: 'secret-pw' })).token, `token:${store.users[0].id}:1`);
     for (const dto of [{ email: 'nobody@example.com', password: 'secret-pw' }, { email: 'a@example.com', password: 'wrong' }]) {
       await assert.rejects(service.login(dto), (e: Error) => e instanceof UnauthorizedException && e.message === 'Invalid credentials');
     }

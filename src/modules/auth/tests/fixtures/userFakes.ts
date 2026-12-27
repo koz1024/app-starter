@@ -1,14 +1,17 @@
 import { User } from '../../domain/models/User';
+import type { Sessions } from '../../../../shared/auth/Sessions';
 import type { UserStore } from '../../infrastructure/stores/UserStore';
 
 export type UserParams = ConstructorParameters<typeof User>[0];
 
 export function makeUser(over: Partial<UserParams> = {}): User {
   return new User({
-    id: 1, email: 'a@example.com', passwordHash: 'hash', role: 'user',
+    id: 1, email: 'a@example.com', passwordHash: 'hash', role: 'user', sessionVersion: 1,
     createdAt: new Date(0), updatedAt: new Date(0), ...over,
   });
 }
+
+export const fakeSessions = { issue: (id: number, ver: number) => `token:${id}:${ver}` } as unknown as Sessions;
 
 /** In-memory `UserStore` with the methods the auth services use. */
 export class FakeUserStore {

@@ -16,7 +16,7 @@ A NestJS application template with clean-architecture modules, Drizzle ORM on My
 ```
 src/
   shared/
-    auth/         # RolesGuard, @Roles, @CurrentUser, JwtUser type
+    auth/         # RolesGuard, Sessions, @Roles, @CurrentUser, JwtUser type
     persistence/  # Drizzle pool + PersistenceModule (global), SQL helpers
     events/       # in-process EventBus (global)
     errors/       # asBadRequest, requireText
@@ -129,14 +129,14 @@ The modules today: `auth` (users, JWT login/register), `integration`, `payment` 
 
 - `POST /api/auth/register`, `/login`, `/logout` — JSON API, `login` also sets an httpOnly `access_token` cookie
 - `/login`, `/register` — matching web pages
-- `RolesGuard` (global, via `APP_GUARD`) reads `Authorization: Bearer <token>` first, falling back to the `access_token` cookie, so SSR pages, HTMX fragments and pure API clients all authenticate the same way. It always attempts to parse the token so `req.user` (and therefore `user.isAdmin` in views) is populated even on public routes.
+- `RolesGuard` (global, via `APP_GUARD`) reads `Authorization: Bearer <token>` first, falling back to the `access_token` cookie, so SSR pages, HTMX fragments and pure API clients all authenticate the same way. The token holds only the user id and a session version; the guard loads the user on every request (`Sessions`), so a changed role counts at once and a revoked session stops working. It always attempts this, so `req.user` (and therefore `user.isAdmin` in views) is populated even on public routes.
 - `@Roles(...)` on a handler controls access:
   - no token → `401 Unauthorized` unless the route allows `all`
   - token present but wrong role → `403 Forbidden`
   - `all` → anyone, including anonymous
   - `authenticated` → any logged-in user
   - `owner` → any authenticated user at the guard; the real ownership check is the optional `ownerId` argument on service/store methods (see below)
-  - any other string → must match `user.role` from the JWT (e.g. `admin`)
+  - any other string → must match `user.role` (e.g. `admin`)
 
 Services and stores of an owned model take an optional `ownerId`, and controllers pass `ownerScope(user)` (`src/shared/auth/ownerScope.ts`): `undefined` for admins so they see every row, `user.sub` for everyone else. When it is passed, list/search are filtered to that owner and get/update/delete 404 if the row is not theirs.
 

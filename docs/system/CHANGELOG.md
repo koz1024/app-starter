@@ -12,6 +12,7 @@ The scaffolding commands are gone. They wrote whole modules from placeholder tem
 - An unknown tag, or a tag without its `(…)` argument, is an error. It used to be ignored.
 - The generated table is exported under the table's name from `<table>.generated.ts` (in `payment`: `providers` is now `payment_providers`). Table names in the database are unchanged.
 - `Fake<Model>Store.update()` clears a nullable field on `null`, and keeps the fields it isn't given.
+- Sessions can be revoked. A token now holds only the user id and `users.session_version` (a new column), and every request loads the user (`src/shared/auth/Sessions.ts`). It used to hold the role for up to 7 days, so a demoted admin kept their access, and nothing could end a session. The cost is one lookup by primary key per signed-in request. Everybody has to log in again once. `RolesGuard` and `WebExceptionFilter` take `Sessions` instead of `JwtService`, and `new User(…)` takes `sessionVersion`.
 
 ### Added
 
@@ -44,6 +45,7 @@ The scaffolding commands are gone. They wrote whole modules from placeholder tem
 2. That alone changes nothing in your modules, unless a model has `@table(…)`: `generate` would write new files for it next to the old ones. Either remove the tag, and that model stays hand-written, or move the module over.
 3. To move a module over: tag its models (`@table(…)`, with the parentheses, and `@internal` where no request writes them), add `@unique(a, b)` / `@index(a, b)` for composite indexes you had added to a schema by hand, delete `infrastructure/schemas/<table>.ts` and the old `tests/fixtures/<Model>.generated.ts`, run `npm run generate -- <module>`, and replace the inline schemas, DTOs and `toModel` with imports. Fix what `npm run typecheck` reports. Store queries you had added to a generated fake go into a subclass.
 4. Run `npm run db:generate`: it must find no changes, except that a composite index may get a new name (`<table>_<columns>_unique` / `_idx`). Any other change means the model's tags don't describe your table yet.
+5. Take over `src/shared/auth`, `src/shared/ui`, `src/modules/auth` and `web/js/app.js`, and run `npm run db:generate` for the new `users` columns. They only add; existing rows need nothing.
 
 ## [2.2.0] - 2026-12-14
 

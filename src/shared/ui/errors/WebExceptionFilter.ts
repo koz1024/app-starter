@@ -7,9 +7,9 @@ import {
   type LoggerService,
 } from '@nestjs/common';
 import { BaseExceptionFilter, type HttpAdapterHost } from '@nestjs/core';
-import type { JwtService } from '@nestjs/jwt';
 import type { Response } from 'express';
 import type { JwtUser } from '../../auth/JwtUser';
+import type { Sessions } from '../../auth/Sessions';
 import { extractToken } from '../../auth/extractToken';
 import { pathOfUrl, safeReturnTo } from '../../auth/returnTo';
 import { classifyRequest } from './classifyRequest';
@@ -29,7 +29,7 @@ type ErrorRequest = RenderedRequest & { user?: JwtUser };
 export class WebExceptionFilter extends BaseExceptionFilter {
   constructor(
     private readonly realms: WebErrorRealms,
-    private readonly jwt: Pick<JwtService, 'verifyAsync'>,
+    private readonly sessions: Pick<Sessions, 'authenticate'>,
     applicationRef?: HttpServer,
     private readonly logger: Pick<LoggerService, 'error'> = new Logger('ExceptionsHandler'),
   ) {
@@ -111,12 +111,13 @@ export class WebExceptionFilter extends BaseExceptionFilter {
   }
 
   // The guard never ran on an unmatched URL, so read the token here to give a logged-in user the shell.
+  // Any failure (including the database being down) means "no viewer", so an error page still renders.
   private async viewer(req: ErrorRequest): Promise<JwtUser | null> {
     if (req.user) return req.user;
     const token = extractToken(req);
     if (!token) return null;
     try {
-      return await this.jwt.verifyAsync<JwtUser>(token);
+      return await this.sessions.authenticate(token);
     } catch {
       return null;
     }

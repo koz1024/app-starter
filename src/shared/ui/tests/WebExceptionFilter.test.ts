@@ -56,14 +56,14 @@ function setup(
     reply: (_r: unknown, body: unknown, status: number) => rec.replies.push({ body, status }),
     end: () => { rec.ends++; },
   };
-  const jwt = {
-    verifyAsync: async (t: string) => {
-      if (!TOKENS[t]) throw new Error('bad');
-      return TOKENS[t];
+  const sessions = {
+    authenticate: async (t: string) => {
+      if (t === 'db-down') throw new Error('database is down');
+      return TOKENS[t] ?? null;
     },
   } as any;
   const logger = { error: (e: unknown) => rec.logs.push(e) };
-  const filter = new WebExceptionFilter(opts.realms ?? new WebErrorRealms(), jwt, app, logger);
+  const filter = new WebExceptionFilter(opts.realms ?? new WebErrorRealms(), sessions, app, logger);
   return { filter, host, rec, req };
 }
 
@@ -160,6 +160,14 @@ describe('WebExceptionFilter', () => {
       assert.equal(rec.render.data.message, 'Page not found.');
       assert.equal(rec.render.data.user.email, 'u@x.io');
       assert.equal(rec.render.data.homeHref, MEMBER_HOME);
+    });
+    it('a revoked token or a failing session lookup is "no viewer": the page still renders, without the shell user', async () => {
+      for (const access_token of ['revoked', 'db-down']) {
+        const { filter, host, rec } = setup({ path: '/nope', cookies: { access_token } });
+        await filter.respond(new NotFoundException('Cannot GET /nope'), host);
+        assert.equal(rec.render.view, 'errors/error');
+        assert.equal(rec.render.data.user, null);
+      }
     });
     it('unmatched URL without a cookie has the public header and links to /', async () => {
       const { filter, host, rec } = setup({ path: '/nope' });

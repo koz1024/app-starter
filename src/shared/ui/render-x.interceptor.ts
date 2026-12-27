@@ -50,7 +50,7 @@ function interpolate(template: string, data: Record<string, unknown>): string {
   });
 }
 
-// Shrinks the JWT payload down to the subset views are allowed to see.
+// Shrinks the signed-in user down to the subset views are allowed to see.
 export function toViewUser(jwtUser: JwtUser | undefined) {
   return jwtUser
     ? { id: jwtUser.sub, email: jwtUser.email, role: jwtUser.role, isAdmin: jwtUser.role === 'admin' }
@@ -76,7 +76,7 @@ export class RenderRedirect {
  *
  * `title` becomes `pageTitle` in the view data and may reference the
  * handler's returned data via `${path.to.value}` (e.g. '${page.title}').
- * The current user (parsed from the JWT by RolesGuard) is also injected
+ * The current user (loaded by RolesGuard) is also injected
  * automatically as `user`, so handlers don't need to pass it themselves.
  */
 export function RenderX(templatePath: string, title: string = '', layoutPath: string = 'layouts/main') {
