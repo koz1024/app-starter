@@ -22,6 +22,7 @@ import { RenderX } from '../../../../shared/ui/render-x.interceptor';
 import type { JwtUser } from '../../../../shared/auth/JwtUser';
 import { domainErrorToFields, emptyToNullFields } from './formParse';
 import { CreateProductFormSchema, UpdateProductFormSchema } from './Product.generated';
+import { sendSaved } from '../../../../shared/ui/hxResponses';
 
 function canEditProduct(user: JwtUser | undefined, product: Product): boolean {
   return !!user && (user.role === 'admin' || user.sub === product.ownerId);
@@ -110,8 +111,7 @@ export class ProductWebController {
     }
     try {
       const product = await this.productService.create({ ...parsed.data, ownerId: user.sub });
-      res.setHeader('HX-Location', JSON.stringify({ path: `/products/${product.id}`, target: '#main', swap: 'innerHTML' }));
-      return res.status(200).send('');
+      return sendSaved(res, { path: `/products/${product.id}` });
     } catch (e) {
       if (e instanceof BadRequestException) {
         return res.status(422).json({ errors: domainErrorToFields(e) });
@@ -129,8 +129,7 @@ export class ProductWebController {
     }
     try {
       const updated = await this.productService.update(id, parsed.data, ownerScope(user));
-      res.setHeader('HX-Location', JSON.stringify({ path: `/products/${updated.id}`, target: '#main', swap: 'innerHTML' }));
-      return res.status(200).send('');
+      return sendSaved(res, { path: `/products/${updated.id}` });
     } catch (e) {
       if (e instanceof BadRequestException) {
         return res.status(422).json({ errors: domainErrorToFields(e) });
@@ -151,7 +150,6 @@ export class ProductWebController {
   async delete(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtUser, @Res() res: Response) {
     await this.productService.delete(id, ownerScope(user));
     // 200 + empty body (not 204: htmx doesn't swap on 204), then the list.
-    res.setHeader('HX-Location', JSON.stringify({ path: '/products', target: '#main', swap: 'innerHTML' }));
-    return res.status(200).send('');
+    return sendSaved(res, { path: '/products' });
   }
 }

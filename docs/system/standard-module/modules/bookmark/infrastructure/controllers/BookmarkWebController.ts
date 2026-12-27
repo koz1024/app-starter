@@ -5,6 +5,7 @@ import type { JwtUser } from '../../../../shared/auth/JwtUser';
 import { ownerScope } from '../../../../shared/auth/ownerScope';
 import { Roles } from '../../../../shared/auth/Roles.decorator';
 import { blankToNullIfPresent, emptyToNull } from '../../../../shared/forms/formParse';
+import { sendSaved } from '../../../../shared/ui/hxResponses';
 import { RenderX } from '../../../../shared/ui/render-x.interceptor';
 import { BookmarkService } from '../../application/services/BookmarkService';
 import { CreateBookmarkFormSchema, UpdateBookmarkFormSchema } from './Bookmark.generated';
@@ -72,7 +73,7 @@ export class BookmarkWebController {
     const parsed = CreateBookmarkFormSchema.safeParse({ ...body, description: emptyToNull(body?.description) });
     if (!parsed.success) return res.status(422).json({ errors: parsed.error.flatten().fieldErrors });
     const created = await this.bookmarkService.create({ ...parsed.data, ownerId: user.sub });
-    return this.goTo(res, `/bookmarks/${created.id}`);
+    return sendSaved(res, { path: `/bookmarks/${created.id}` });
   }
 
   @Put(':id')
@@ -81,7 +82,7 @@ export class BookmarkWebController {
     const parsed = UpdateBookmarkFormSchema.safeParse({ ...body, description: blankToNullIfPresent(body ?? {}, 'description') });
     if (!parsed.success) return res.status(422).json({ errors: parsed.error.flatten().fieldErrors });
     await this.bookmarkService.update(id, parsed.data, ownerScope(user));
-    return this.goTo(res, `/bookmarks/${id}`);
+    return sendSaved(res, { path: `/bookmarks/${id}` });
   }
 
   @Delete(':id')
@@ -89,12 +90,6 @@ export class BookmarkWebController {
   async delete(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: JwtUser, @Res() res: Response) {
     await this.bookmarkService.delete(id, ownerScope(user));
     // 200 with an empty body, not 204: htmx doesn't swap on a 204, so the card would stay on the page.
-    return res.status(200).send('');
-  }
-
-  /** After a form is saved: htmx loads the page into #main and updates the address bar. */
-  private goTo(res: Response, path: string) {
-    res.setHeader('HX-Location', JSON.stringify({ path, target: '#main', swap: 'innerHTML' }));
     return res.status(200).send('');
   }
 }

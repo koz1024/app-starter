@@ -47,7 +47,7 @@
   window.hybridRender = { whenReady: waitForPartials };
 
   htmx.defineExtension('hybrid-render', {
-    transformResponse: function (text, _xhr, _elt) {
+    transformResponse: function (text, _xhr, elt) {
       let payload;
       try {
         payload = JSON.parse(text);
@@ -59,7 +59,9 @@
         return text;
       }
       if (payload && payload?.data?.pageTitle) {
-        document.title = payload.data.pageTitle;
+        // A page shown in the popup titles the popup; the tab keeps the title of the page behind.
+        if (window.popup && window.popup.contains(elt)) window.popup.setTitle(payload.data.pageTitle);
+        else document.title = payload.data.pageTitle;
       }
 
       // Compile synchronously; partials will be ready since we awaited loadPartials.
@@ -135,23 +137,46 @@
     const toast = document.querySelector('.toast-region .toast');
     if (toast) toast.hidden = true;
   }
-  function showToast(message) {
+  /** A modal dialog covers the page and makes it inert, so the region lives in the topmost open one. */
+  function toastHost() {
+    const confirmDlg = document.getElementById('confirm-dialog');
+    if (confirmDlg && confirmDlg.open) return confirmDlg;
+    const popupDlg = document.getElementById('popup');
+    if (popupDlg && popupDlg.open) return popupDlg;
+    return document.body;
+  }
+  function showToast(message, kind) {
     let region = document.querySelector('.toast-region');
     if (!region) {
       region = document.createElement('div');
       region.className = 'toast-region';
-      region.setAttribute('aria-live', 'assertive');
-      region.innerHTML = '<div class="toast" role="alert" hidden><span class="toast__text"></span>'
+      region.innerHTML = '<div class="toast" hidden><span class="toast__text"></span>'
         + '<button type="button" class="toast__close" aria-label="Dismiss">&times;</button></div>';
       region.querySelector('.toast__close').addEventListener('click', hideToast);
-      document.body.append(region);
     }
+    const host = toastHost();
+    if (region.parentElement !== host) host.append(region);
     const toast = region.querySelector('.toast');
+    const success = kind === 'success';
+    region.setAttribute('aria-live', success ? 'polite' : 'assertive');
+    toast.setAttribute('role', success ? 'status' : 'alert');
+    toast.classList.toggle('toast--success', success);
     toast.querySelector('.toast__text').textContent = message; // never innerHTML: messages can echo user input
     toast.hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(hideToast, 6000);
   }
+  window.toast = {
+    success: (message) => showToast(message, 'success'),
+    error: (message) => showToast(message, 'error'),
+  };
+  // `close` doesn't bubble: capture it to bring the region back to <body> when its dialog closes
+  document.addEventListener('close', (evt) => {
+    const region = document.querySelector('.toast-region');
+    if (!region || !(evt.target instanceof HTMLDialogElement) || !evt.target.contains(region)) return;
+    const host = toastHost();
+    if (region.parentElement !== host) host.append(region);
+  }, true);
 
   document.body.addEventListener('htmx:responseError', (evt) => {
     const xhr = evt.detail.xhr;
@@ -160,17 +185,26 @@
       if (to) window.location.href = to;
       return;
     }
-    if (paintsInline(evt.detail.elt)) return;
+    if (paintsInline(evt.detail.elt) || (window.popup && window.popup.isLoad(evt.detail.elt))) return;
     const message = window.errorFeedback.messageFor(xhr.status, xhr.responseText);
     if (message) showToast(message);
   });
   ['htmx:sendError', 'htmx:timeout'].forEach((name) =>
-    document.body.addEventListener(name, () => showToast(window.errorFeedback.NETWORK_ERROR)));
+    document.body.addEventListener(name, (evt) => {
+      if (window.popup && window.popup.isLoad(evt.detail && evt.detail.elt)) return; // the popup shows its own error
+      showToast(window.errorFeedback.NETWORK_ERROR);
+    }));
 
   /** For `hx-on::after-request` on delete buttons: leave the page only when the request succeeded. */
   window.navigateOnSuccess = function (event, path) {
     const status = event.detail && event.detail.xhr ? event.detail.xhr.status : 0;
-    if (status >= 200 && status < 300) window.location = path;
+    if (status < 200 || status >= 300) return;
+    if (window.popup && window.popup.contains(event.detail.elt)) {
+      // inside the popup "finished" means close or go back; an HX-Location answer was already finished by popup.js
+      if (!event.detail.xhr.getResponseHeader('HX-Location')) window.popup.done(event.detail);
+      return;
+    }
+    window.location = path;
   };
 
   /**
@@ -275,8 +309,12 @@
     renderBreadcrumbs(buildTrail(path));
   }
 
+  /** Turns new `<i data-lucide>` placeholders into icons. */
   function renderIcons() {
-    if (typeof lucide !== 'undefined') lucide.createIcons();
+    if (typeof lucide === 'undefined') return;
+    lucide.createIcons();
+    // Lucide copies `data-lucide` onto the svg and would rebuild every icon on the next run.
+    document.querySelectorAll('svg[data-lucide]').forEach((svg) => svg.removeAttribute('data-lucide'));
   }
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -294,6 +332,11 @@
     renderIcons();
   });
   document.body.addEventListener('htmx:historyRestore', syncNavigation);
+  // In-place actions answer with HX-Trigger "app:notice" (triggerEvents(res, events, notice)).
+  document.body.addEventListener('app:notice', (evt) => {
+    const message = evt.detail && evt.detail.message;
+    if (message) window.toast.success(message);
+  });
   window.addEventListener('popstate', () => setTimeout(syncNavigation));
 
   // Ensure partials are loaded before the extension compiles any response. A swap postponed here is not

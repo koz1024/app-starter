@@ -30,6 +30,7 @@ The scaffolding commands are gone. They wrote whole modules from placeholder tem
 - Partials of a module's own, in `src/modules/<module>/views/partials/`; a dropdown menu (`.menu`, `web/js/menu.js`); CSV downloads that are safe to open in a spreadsheet (`src/shared/csv`); `allowLargeJson` for a larger JSON limit on chosen paths, which keeps the raw body the payment webhook needs.
 - `src/shared/html`: allow-list cleaning of HTML from users (`cleanHtml`, `cleanBasicHtml`), plain text and previews of it (`htmlToText`, `excerpt`). New dependency: `sanitize-html`.
 - `GET /`: a landing page for visitors, and for members a redirect to `MEMBER_HOME` or a page a module registers with `HomePages` (`auth/public.ts`). `RenderView` lets a `@RenderX` handler choose its template and title. `APP_NAME` now also names the layout, and `APP_TAGLINE` is new.
+- **Popups:** any page can open in one shared window with `data-popup` on a link or button, with nested pages, a guard for unsaved input, and focus and Back handled. Saves answer with `sendSaved`, in-place edits with `triggerEvents` (`src/shared/ui/hxResponses.ts`); success toasts (`window.toast`). See WEB.md, "Popups and confirmations". No page of the kit opens in one yet.
 
 ### Changed
 
@@ -39,6 +40,8 @@ The scaffolding commands are gone. They wrote whole modules from placeholder tem
 - `implement-feature` writes deviations, unfixed findings, unverified items and flaky tests into the feature doc ("As built: deviations and minor findings") by itself. It used to only mention them in its report. When it closes a feature, it also ticks it off in `INDEX.md`, not only in `TODO.md`.
 - `implement-feature` verifies with fewer agent runs. The main session runs the whole e2e suite once, in the background; the `tester` runs only the feature's specs and those of the changed modules, and may update an older spec where the feature deliberately changed what it checks (also as a mode of its own, `update-specs`). The main session re-checks fixes and corrects mistakes in the tester handoff itself, and the `reviewer` looks again only after a blocker or a large fix.
 - `test:scoped` takes `scripts` as a scope, next to `shared`. The `tester` may write integration tests for `src/shared/<area>` and for command-line tools in `scripts/<tool>`.
+- `hx-confirm` opens the app's own dialog instead of the browser's. **An e2e spec that answers it with `page.on('dialog')` stops working:** use `confirmIn(page, buttonText)` from `src/shared/tests/support/e2e.ts`.
+- The kit's controllers and the standard module answer saves with `sendSaved`; the responses are the same. All text inputs and selects share one style, inside a form group or not.
 
 ### Fixed
 

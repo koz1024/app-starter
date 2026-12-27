@@ -1,0 +1,18 @@
+<dialog id="popup" class="popup" aria-labelledby="popup-title" closedby="none">
+  <div class="popup__frame">
+    <header class="popup__bar">
+      <button type="button" id="popup-back" class="popup__icon" aria-label="Back" hidden><i data-lucide="arrow-left"></i></button>
+      <h2 id="popup-title" class="popup__title" tabindex="-1"></h2>
+      <a id="popup-page" class="popup__page" href="#">Open as page</a>
+      <button type="button" id="popup-close" class="popup__icon" aria-label="Close"><i data-lucide="x"></i></button>
+    </header>
+    <div id="popup-body" class="popup__body"></div>
+  </div>
+</dialog>
+<dialog id="confirm-dialog" class="confirm" role="alertdialog" aria-labelledby="confirm-question" closedby="none">
+  <p id="confirm-question"></p>
+  <div class="confirm__actions">
+    <button type="button" class="btn btn--ghost" data-confirm="no">Cancel</button>
+    <button type="button" class="btn btn--primary" data-confirm="yes">OK</button>
+  </div>
+</dialog>

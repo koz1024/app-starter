@@ -1,5 +1,5 @@
 import { expect, request, test, type APIRequestContext } from '@playwright/test';
-import { BASE_URL, HX, mainOf, staffApi, unique, userApi, type JsonClient } from '../../../../shared/tests/support/e2e';
+import { confirmIn, BASE_URL, HX, mainOf, staffApi, unique, userApi, type JsonClient } from '../../../../shared/tests/support/e2e';
 
 /**
  * The model spec. A feature has one spec, `<NNN>-<slug>.e2e.ts`, with one `test.describe` tagged
@@ -141,8 +141,7 @@ test.describe('000 bookmarks', { tag: '@000' }, () => {
     await page.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.locator('#main .detail-meta')).toContainText('Pinned');
 
-    page.once('dialog', (dialog) => dialog.accept());
-    await page.getByRole('button', { name: 'Delete' }).click();
+    await confirmIn(page, 'Delete');
     await expect(page.locator('#main h1')).toHaveText('Bookmarks');
     await expect(page.locator('#main')).not.toContainText(title);
     await context.close();

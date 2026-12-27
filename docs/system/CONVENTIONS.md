@@ -50,7 +50,7 @@ Status codes:
 
 The client (`web/js/app.js`) shows `422` per field, and everything else (`{ message }`) in the form's `data-error-for="form"` slot. A 5xx other than `502` is always the generic text, never the exception's. An HTMX error from an element without slots (a form without slots, a delete button, a link, a checkbox) shows as a toast; add slots to get per-field 422s. A 401 is never painted or toasted (`HX-Redirect`). Network failures and timeouts always toast.
 
-After an HTMX request, navigate with `hx-on::after-request="navigateOnSuccess(event, '<path>')"`, never an unconditional `window.location`. `GENERIC_ERROR` in `web/js/error-feedback.js` must match `src/shared/ui/errors/messages.ts`.
+A saved form answers with `sendSaved(res, { path, message?, events? })` (`src/shared/ui/hxResponses.ts`): a full page goes to `path`, a popup closes. See [WEB.md](WEB.md#popups-and-confirmations). For anything else, after an HTMX request navigate with `hx-on::after-request="navigateOnSuccess(event, '<path>')"`, never an unconditional `window.location`. `GENERIC_ERROR` in `web/js/error-feedback.js` must match `src/shared/ui/errors/messages.ts`.
 
 ## Dates and timezones (`src/shared/time`)
 

@@ -22,6 +22,7 @@ import { RenderX } from '../../../../shared/ui/render-x.interceptor';
 import type { JwtUser } from '../../../../shared/auth/JwtUser';
 import { domainErrorToFields, emptyToNullFields } from './formParse';
 import { CreatePriceFormSchema, UpdatePriceFormSchema } from './Price.generated';
+import { sendSaved } from '../../../../shared/ui/hxResponses';
 
 function canEditPrice(user: JwtUser | undefined, price: Price): boolean {
   return !!user && (user.role === 'admin' || user.sub === price.ownerId);
@@ -142,8 +143,7 @@ export class PriceWebController {
     }
     try {
       const price = await this.priceService.create({ ...parsed.data, ownerId: user.sub });
-      res.setHeader('HX-Location', JSON.stringify({ path: `/prices/${price.id}`, target: '#main', swap: 'innerHTML' }));
-      return res.status(200).send('');
+      return sendSaved(res, { path: `/prices/${price.id}` });
     } catch (e) {
       if (e instanceof BadRequestException) {
         return res.status(422).json({ errors: domainErrorToFields(e) });
@@ -161,8 +161,7 @@ export class PriceWebController {
     }
     try {
       const updated = await this.priceService.update(id, parsed.data, ownerScope(user));
-      res.setHeader('HX-Location', JSON.stringify({ path: `/prices/${updated.id}`, target: '#main', swap: 'innerHTML' }));
-      return res.status(200).send('');
+      return sendSaved(res, { path: `/prices/${updated.id}` });
     } catch (e) {
       if (e instanceof BadRequestException) {
         return res.status(422).json({ errors: domainErrorToFields(e) });

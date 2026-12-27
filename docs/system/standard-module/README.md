@@ -29,8 +29,8 @@ Paths are relative to [`modules/bookmark/`](modules/bookmark/). "Gen" files are 
 | [`infrastructure/stores/BookmarkStore.ts`](modules/bookmark/infrastructure/stores/BookmarkStore.ts) | All SQL. Every query goes through `visible()`, so the soft-delete and owner filters can't be forgotten. Write only the queries something calls. |
 | Gen `infrastructure/controllers/Bookmark.generated.ts` | Zod: `…Schema` for JSON, `…FormSchema` for posted forms. |
 | [`infrastructure/controllers/BookmarkApiController.ts`](modules/bookmark/infrastructure/controllers/BookmarkApiController.ts) | JSON: `safeParse` → 400, delegate, `toJSON()`. |
-| [`infrastructure/controllers/BookmarkWebController.ts`](modules/bookmark/infrastructure/controllers/BookmarkWebController.ts) | Pages and forms: `@RenderX`, `safeParse` → 422, blank inputs to `null` *before* parsing, `HX-Location` after a save. |
-| [`views/`](modules/bookmark/views/) | `bookmarkList`, `bookmarkDetail`, `bookmarkNew`, `bookmarkEdit`: error slots, the checkbox pair, delete in a list and on a page. |
+| [`infrastructure/controllers/BookmarkWebController.ts`](modules/bookmark/infrastructure/controllers/BookmarkWebController.ts) | Pages and forms: `@RenderX`, `safeParse` → 422, blank inputs to `null` *before* parsing, `sendSaved` after a save. |
+| [`views/`](modules/bookmark/views/) | `bookmarkList`, `bookmarkDetail`, `bookmarkNew`, `bookmarkEdit`: error slots, the checkbox pair, delete in a list and on a page, a Cancel link that also works in a popup. |
 | [`BookmarkModule.ts`](modules/bookmark/BookmarkModule.ts), [`public.ts`](modules/bookmark/public.ts) | Nest wiring; the only file other modules import. |
 | Gen `tests/fixtures/Bookmark.generated.ts` | `makeBookmark()` and `FakeBookmarkStore`. |
 | [`tests/domain/`](modules/bookmark/tests/domain/Bookmark.test.ts), [`tests/application/`](modules/bookmark/tests/application/BookmarkService.test.ts) | Unit tests: rules on the model, orchestration on the fake store. |

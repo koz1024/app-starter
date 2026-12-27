@@ -5,8 +5,9 @@
  *   - `staffApi()`  the seeded admin, over JSON
  *   - `userApi()`   a freshly registered user (role `user`), over JSON
  *   - `HX`, `mainOf()` for asserting on the two render paths
+ *   - `confirmIn()` presses a button that asks for confirmation and answers yes in the app's dialog
  */
-import { request, type APIRequestContext, type APIResponse } from '@playwright/test';
+import { expect, request, type APIRequestContext, type APIResponse, type Page } from '@playwright/test';
 
 export const BASE_URL = process.env.BASE_URL ?? 'http://localhost:3999';
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? 'admin@example.com';
@@ -75,4 +76,27 @@ export const HX = { 'hx-request': 'true' } as const;
 /** The `<main id="main">` of a full page: assert on this, not on the whole layout, so a failure stays short. */
 export function mainOf(html: string): string {
   return /<main id="main"[^>]*>([\s\S]*?)<\/main>/.exec(html)?.[1] ?? html;
+}
+
+/**
+ * Presses the button named `button` (the first one; exact text) and confirms the app's own confirmation
+ * dialog ("OK" or the button's text). Fails when the browser's native dialog appears instead.
+ */
+export async function confirmIn(page: Page, button: string): Promise<void> {
+  const native: string[] = [];
+  const onDialog = (d: { message(): string; dismiss(): Promise<void> }) => {
+    native.push(d.message());
+    void d.dismiss();
+  };
+  page.on('dialog', onDialog);
+  try {
+    await page.getByRole('button', { name: button, exact: true }).first().click();
+    const dialog = page.locator('#confirm-dialog');
+    await expect(dialog, 'the app\'s confirmation dialog opens').toBeVisible();
+    await dialog.locator('[data-confirm="yes"]').click();
+    await expect(dialog).toBeHidden();
+    expect(native, 'no native dialog').toEqual([]);
+  } finally {
+    page.off('dialog', onDialog);
+  }
 }

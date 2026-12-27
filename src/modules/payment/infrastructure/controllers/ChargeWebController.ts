@@ -8,6 +8,7 @@ import { ownerScope } from '../../../../shared/auth/ownerScope';
 import { RenderX } from '../../../../shared/ui/render-x.interceptor';
 import type { JwtUser } from '../../../../shared/auth/JwtUser';
 import { parseRefundTarget } from './formParse';
+import { sendSaved } from '../../../../shared/ui/hxResponses';
 
 @Controller('charges')
 export class ChargeWebController {
@@ -72,7 +73,6 @@ export class ChargeWebController {
     @Res() res: Response,
   ) {
     await this.refundService.refundItems(id, parseRefundTarget(body), ownerScope(user));
-    res.setHeader('HX-Location', JSON.stringify({ path: `/charges/${id}`, target: '#main', swap: 'innerHTML' }));
-    return res.status(200).send('');
+    return sendSaved(res, { path: `/charges/${id}` });
   }
 }

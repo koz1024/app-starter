@@ -36,8 +36,7 @@
 
   <div class="form-actions">
     <button type="submit" class="btn btn--primary">Save changes</button>
-    <!-- The form's hx-swap="none" is inherited, so a link inside it must set its own hx-swap,
-         or the address changes and the page doesn't. -->
-    <a class="btn btn--ghost" href="/bookmarks/{{bookmark.id}}" hx-get="/bookmarks/{{bookmark.id}}" hx-target="#main" hx-swap="innerHTML" hx-push-url="true">Cancel</a>
+    <!-- A plain link: it goes back on a full page, and closes the popup when the form was opened in one. -->
+    <a class="btn btn--ghost" href="/bookmarks/{{bookmark.id}}" data-popup-close>Cancel</a>
   </div>
 </form>

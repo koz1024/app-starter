@@ -24,6 +24,7 @@ import { RenderX } from '../../../../shared/ui/render-x.interceptor';
 import type { JwtUser } from '../../../../shared/auth/JwtUser';
 import { domainErrorToFields } from './formParse';
 import { CreateIntegrationFormSchema, UpdateIntegrationFormSchema } from './Integration.generated';
+import { sendSaved } from '../../../../shared/ui/hxResponses';
 
 function canEditIntegration(user: JwtUser | undefined, integration: Integration): boolean {
   return !!user && (user.role === 'admin' || user.sub === integration.ownerId);
@@ -145,8 +146,7 @@ export class IntegrationWebController {
         apiKey: stringField(raw, 'apiKey') ?? '',
         ownerId: user.sub,
       });
-      res.setHeader('HX-Location', JSON.stringify({ path: `/integrations/${integration.id}`, target: '#main', swap: 'innerHTML' }));
-      return res.status(200).send('');
+      return sendSaved(res, { path: `/integrations/${integration.id}` });
     } catch (e) {
       if (e instanceof BadRequestException) {
         return res.status(422).json({ errors: domainErrorToFields(e) });
@@ -168,8 +168,7 @@ export class IntegrationWebController {
         ...parsed.data,
         apiKey: stringField(raw, 'apiKey'),
       }, ownerScope(user));
-      res.setHeader('HX-Location', JSON.stringify({ path: `/integrations/${updated.id}`, target: '#main', swap: 'innerHTML' }));
-      return res.status(200).send('');
+      return sendSaved(res, { path: `/integrations/${updated.id}` });
     } catch (e) {
       if (e instanceof BadRequestException) {
         return res.status(422).json({ errors: domainErrorToFields(e) });
@@ -188,8 +187,7 @@ export class IntegrationWebController {
       const message = e instanceof Error ? e.message : 'Test failed';
       redirectPath = `/integrations/${id}?testError=${encodeURIComponent(message)}`;
     }
-    res.setHeader('HX-Location', JSON.stringify({ path: redirectPath, target: '#main', swap: 'innerHTML' }));
-    return res.status(200).send('');
+    return sendSaved(res, { path: redirectPath });
   }
 
   @Delete(':id')

@@ -19,6 +19,7 @@ import { CurrentUser } from '../../../../shared/auth/CurrentUser.decorator';
 import { toBoolean } from '../../../../shared/forms/formParse';
 import { RenderX } from '../../../../shared/ui/render-x.interceptor';
 import type { JwtUser } from '../../../../shared/auth/JwtUser';
+import { sendSaved } from '../../../../shared/ui/hxResponses';
 
 const CreatePageSchema = z.object({
   title:     z.string().min(1).max(255),
@@ -110,8 +111,7 @@ export class PageWebController {
       return res.status(422).json({ errors: parsed.error.flatten().fieldErrors });
     }
     const page = await this.pageService.create({ ...parsed.data, authorId: user.sub });
-    res.setHeader('HX-Location', JSON.stringify({ path: `/pages/${page.slug}`, target: '#main', swap: 'innerHTML' }));
-    return res.status(200).send('');
+    return sendSaved(res, { path: `/pages/${page.slug}` });
   }
 
   @Put(':id')
@@ -122,8 +122,7 @@ export class PageWebController {
       return res.status(422).json({ errors: parsed.error.flatten().fieldErrors });
     }
     const updated = await this.pageService.update(id, parsed.data, user);
-    res.setHeader('HX-Location', JSON.stringify({ path: `/pages/${updated.slug}`, target: '#main', swap: 'innerHTML' }));
-    return res.status(200).send('');
+    return sendSaved(res, { path: `/pages/${updated.slug}` });
   }
 
   @Delete(':id')

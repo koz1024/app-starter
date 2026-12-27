@@ -22,6 +22,7 @@ import { RenderX } from '../../../../shared/ui/render-x.interceptor';
 import type { JwtUser } from '../../../../shared/auth/JwtUser';
 import { domainErrorToFields } from './formParse';
 import { CreateProviderFormSchema, UpdateProviderFormSchema } from './Provider.generated';
+import { sendSaved } from '../../../../shared/ui/hxResponses';
 
 // The keys are not model fields (the service seals them, they are never stored raw), so they are added here.
 // Write-only: no response ever carries them back.
@@ -126,8 +127,7 @@ export class ProviderWebController {
     }
     try {
       const provider = await this.providerService.create({ ...parsed.data, ownerId: user.sub });
-      res.setHeader('HX-Location', JSON.stringify({ path: `/providers/${provider.id}`, target: '#main', swap: 'innerHTML' }));
-      return res.status(200).send('');
+      return sendSaved(res, { path: `/providers/${provider.id}` });
     } catch (e) {
       if (e instanceof BadRequestException) {
         return res.status(422).json({ errors: domainErrorToFields(e) });
@@ -145,8 +145,7 @@ export class ProviderWebController {
     }
     try {
       const updated = await this.providerService.update(id, parsed.data, ownerScope(user));
-      res.setHeader('HX-Location', JSON.stringify({ path: `/providers/${updated.id}`, target: '#main', swap: 'innerHTML' }));
-      return res.status(200).send('');
+      return sendSaved(res, { path: `/providers/${updated.id}` });
     } catch (e) {
       if (e instanceof BadRequestException) {
         return res.status(422).json({ errors: domainErrorToFields(e) });
