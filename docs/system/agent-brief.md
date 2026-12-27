@@ -46,6 +46,8 @@ Every file you print stays in your context and is paid for again on every later 
 
 **Web forms** (`src/shared/forms/formParse.ts`): a blank input posts `''`, which the generated `…FormSchema` coerces to `0`. Before `safeParse`: `emptyToNull` on create, `blankToNullIfPresent` on update (never `emptyToNull` on update: it clears absent fields), `parseIdList` for multi-selects (absent = `[]` in the web controller, "leave alone" in the API one), `parseOptionalId` for query ids.
 
+**Dates** (`src/shared/time`, CONVENTIONS.md "Dates and timezones"): a day without a time is a `YYYY-MM-DD` string, never a `Date`; today is `todayIn(user.timezone)`; one local day of rows is `dayStart(day, tz)` to `dayStart(addDays(day, 1), tz)`, never plus 24 hours.
+
 **Other traps:** htmx runs scripts at the end of `<body>` again on Back/Forward, so one that adds listeners must skip its second run; an Alpine component must be registered before Alpine starts (load its script before Alpine in the layout); raw `sql` aggregates return timestamps as strings (`toDateOrNull`); a unique-index collision is `isDuplicateKeyError` → `409`.
 
 **Checks:** `npm run -s typecheck`, `npm run -s check:boundaries`, `npm run -s check:generated`, `npm run -s test:changed` (or `test:scoped -- <module>`). Nothing heavier.

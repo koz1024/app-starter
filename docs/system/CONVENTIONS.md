@@ -52,6 +52,19 @@ The client (`web/js/app.js`) shows `422` per field, and everything else (`{ mess
 
 After an HTMX request, navigate with `hx-on::after-request="navigateOnSuccess(event, '<path>')"`, never an unconditional `window.location`. `GENERIC_ERROR` in `web/js/error-feedback.js` must match `src/shared/ui/errors/messages.ts`.
 
+## Dates and timezones (`src/shared/time`)
+
+An instant (`createdAt`, a deadline with a time) is a `Date`, stored in UTC and shown with `{{date}}` in the user's timezone. A day without a time (a due date, a birthday) is a `YYYY-MM-DD` string that means the same day everywhere: never make a `Date` of it.
+
+| Need | Helper |
+| --- | --- |
+| Today, for this user | `todayIn(user.timezone)` |
+| Check, move or label a day | `isCalendarDate`, `addDays`, `mondayOf`, `calendarDateLabel`, `weekdayDateLabel`, `shortDateLabel` (`calendarDate.ts`) |
+| The local date and time of an instant, and back | `toLocalParts`, `fromLocalParts` (`localTime.ts`) |
+| All rows of one local day | `dayStart(day, tz)` up to, not including, `dayStart(addDays(day, 1), tz)`: a day has 23 or 25 hours when the clocks change, so never add 24 hours |
+
+A missing or unknown zone means UTC everywhere. `localTimeToInstant` says what happens to a time the clock skips or repeats.
+
 ## Cross-entity checks and ownership
 
 Records point at each other by plain id (no foreign keys), so the service layer checks that a referenced row exists and is visible to the right person:

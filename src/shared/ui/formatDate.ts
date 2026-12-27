@@ -1,15 +1,6 @@
-// Keep in sync with the client-side copy in web/js/format-date.js.
+import { usableZone } from '../time/usableZone';
 
-function usableZone(timezone: unknown): string {
-  // Must start with a letter: Node also accepts '+05:30', which is not IANA.
-  if (typeof timezone !== 'string' || !/^[A-Za-z]/.test(timezone)) return 'UTC';
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: timezone });
-    return timezone;
-  } catch {
-    return 'UTC';
-  }
-}
+// Keep in sync with the client-side copy in web/js/format-date.js.
 
 /** A date and time in the given IANA zone; a missing or unsupported zone means UTC. */
 export function formatDate(value: unknown, timezone?: string | null): string {
