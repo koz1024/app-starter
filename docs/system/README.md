@@ -22,6 +22,7 @@ src/
     errors/       # asBadRequest, requireText
     forms/        # form-parsing helpers for web controllers
     tests/support # helpers for the Playwright e2e specs
+    html/         # cleaning of HTML that users write
     jobs/         # database-backed job queue, schedules and worker (global)
     time/         # calendar dates, local time in a timezone
     ui/           # RenderX interceptor, error filter, layouts, shared components, /_partials

@@ -165,6 +165,13 @@ describe('PageService', () => {
       store.pages.push(makePage({ id: 5, authorId: owner.sub, title: 'Old Title' }));
     });
 
+    it('cleans the HTML, and refuses content with nothing left', async () => {
+      const updated = await service.update(5, { content: '<p onclick="x()">a</p><script>x()</script>' }, owner);
+      assert.equal(updated.content, '<p>a</p>');
+      await assert.rejects(() => service.update(5, { content: '<script>x()</script>' }, owner), BadRequestException);
+      await assert.rejects(() => service.create({ title: 'Only a script', content: '<script>x()</script>', authorId: owner.sub }), BadRequestException);
+    });
+
     it('updates the page for the owner', async () => {
       const updated = await service.update(5, { title: 'New Title' }, owner);
       assert.equal(updated.title, 'New Title');

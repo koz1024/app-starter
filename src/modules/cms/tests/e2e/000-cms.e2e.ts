@@ -38,6 +38,17 @@ test.describe('000 cms pages', { tag: '@000' }, () => {
     expect(spoofed.authorId).toBe(page.authorId);
   });
 
+  test('C1 page HTML is cleaned when it is saved: no script or handler reaches a reader', async ({ page }) => {
+    const dirty = '<p onclick="window.hacked=1">safe text</p><img src="x" onerror="window.hacked=1"><script>window.hacked=1</script>';
+    const created = await owner.post('/api/pages', { title: unique('Dirty'), content: dirty, published: true });
+    await page.goto(`/pages/${created.slug}`);
+    await expect(page.getByText('safe text')).toBeVisible();
+    await page.getByText('safe text').click();
+    expect(await page.evaluate(() => (window as any).hacked)).toBeUndefined();
+    const updated = await owner.put(`/api/pages/${created.id}`, { content: dirty });
+    expect(updated.content).not.toMatch(/script|onclick|onerror/);
+  });
+
   test('C1 create needs a session: 401 on the API, a login redirect on the web', async () => {
     const api = await anon.post('/api/pages', { data: { title: 'x', content: 'y' } });
     expect(api.status()).toBe(401);

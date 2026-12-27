@@ -29,6 +29,19 @@ Errors on web routes (HTML error pages, the 401 redirect) are handled by `WebExc
 </div>
 ```
 
+## HTML from users
+
+A view that prints HTML with `{{{ }}}` may only print what was cleaned **when it was written**. In the service, `src/shared/html/richText.ts`:
+
+| Need | Helper |
+| --- | --- |
+| An editor's or an import's output: headings, lists, tables, images, code, links | `cleanHtml` |
+| Paragraphs, bold, italic, underline, lists, links | `cleanBasicHtml` |
+| Plain text shown as HTML | `textToHtml` |
+| A preview or a search text of cleaned HTML; is anything there | `excerpt`, `htmlToText`, `isBlankHtml` |
+
+They are allow-lists: `id`, `class`, `hx-*`, `x-*`, `on*` and `javascript:` never survive, and links open in a new tab. Everything else is printed with `{{ }}`, which escapes.
+
 ## Downloads and large bodies
 
 - **CSV:** build the text with `toCsv(header, rows)` and answer with `sendCsv(res, 'name.csv', body)` (`src/shared/csv`): UTF-8 with a byte order mark, quoting, and an apostrophe before a cell a spreadsheet would run as a formula. The handler takes `@Res() res` and returns nothing. Link to it with a plain `<a href download>`, not `hx-get`. The file name is never user input.

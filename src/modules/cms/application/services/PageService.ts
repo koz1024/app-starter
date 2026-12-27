@@ -8,6 +8,7 @@ import { PageStore } from '../../infrastructure/stores/PageStore';
 import { Page } from '../../domain/models/Page';
 import { Slug } from '../../domain/valueObjects/Slug';
 import { assertOwnerOrAdmin } from '../../../../shared/auth/assertOwnerOrAdmin';
+import { cleanHtml } from '../../../../shared/html/richText';
 import type { JwtUser } from '../../../../shared/auth/JwtUser';
 
 export interface CreatePageDto {
@@ -94,7 +95,7 @@ export class PageService {
     return this.pageStore.create({
       slug: slug.toString(),
       title: dto.title,
-      content: dto.content,
+      content: this.safeContent(dto.content),
       published: dto.published ?? false,
       authorId: dto.authorId,
     });
@@ -110,7 +111,7 @@ export class PageService {
 
     const updated = await this.pageStore.update(id, {
       title: updatedPage.title,
-      content: dto.content ?? existing.content,
+      content: dto.content === undefined ? existing.content : this.safeContent(dto.content),
       published: updatedPage.published,
     });
 
@@ -121,5 +122,12 @@ export class PageService {
   async delete(id: number, user: JwtUser): Promise<void> {
     await this.findEditable(id, user); // ensures existence + ownership
     await this.pageStore.softDelete(id);
+  }
+
+  /** The detail view prints the content as HTML, so only an allow-list of it is stored. */
+  private safeContent(html: string): string {
+    const content = cleanHtml(html);
+    if (!content.trim()) throw new BadRequestException('Content must not be empty');
+    return content;
   }
 }

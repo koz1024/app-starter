@@ -28,6 +28,7 @@ The scaffolding commands are gone. They wrote whole modules from placeholder tem
 - `src/shared/time`: calendar dates (`todayIn`, `addDays`, `mondayOf`, labels) and local time in a timezone (`toLocalParts`, `fromLocalParts`, `dayStart`), correct across clock changes. Both apps built on the kit had written their own.
 - A job queue in the database, `src/shared/jobs` (global `JobsModule`, tables `jobs` and `job_schedules`): `JobQueue.enqueue` with delays and unique keys, recurring schedules (every N minutes, or daily at a local time), retries with growing delays, `onDead` hooks, and safe takeover when a worker dies. Dead jobs are listed and retried with `npm run jobs`. It runs in the web process or in one of its own (`JOBS_*` in `.env.example`) and does nothing until a module registers a job type. See ARCHITECTURE.md, "Background jobs". `drizzle.config.ts` now also reads schemas under `src/shared`.
 - Partials of a module's own, in `src/modules/<module>/views/partials/`; a dropdown menu (`.menu`, `web/js/menu.js`); CSV downloads that are safe to open in a spreadsheet (`src/shared/csv`); `allowLargeJson` for a larger JSON limit on chosen paths, which keeps the raw body the payment webhook needs.
+- `src/shared/html`: allow-list cleaning of HTML from users (`cleanHtml`, `cleanBasicHtml`), plain text and previews of it (`htmlToText`, `excerpt`). New dependency: `sanitize-html`.
 
 ### Changed
 
@@ -44,6 +45,7 @@ The scaffolding commands are gone. They wrote whole modules from placeholder tem
 - Registering with an invalid email over the API was a 500; it is a 400 now, and an email over 255 characters is invalid. Two registrations of the same email at the same moment give the second one a 409.
 - The login and register pages no longer hide or print a server error: a database failure at login used to read "Invalid credentials.", and one at registration showed the raw exception text. Both are the ordinary error page now.
 - `{{date …}}` used the server's timezone on a full page load and the browser's after an HTMX swap, so the same date could change by hours. Both now use the signed-in user's timezone, which the login and register forms take from the browser.
+- **Security:** a `cms` page's content was stored and shown as written, so any registered user could publish a page that runs a script in its readers' browsers. It is now cleaned on create and update. Pages saved before the upgrade are not changed: save them again, or clean them with a script.
 
 ### Upgrading an app
 

@@ -30,6 +30,7 @@ If the doc is not a file in `docs/app/features/`, stop and say so.
    - `domain/` importing from NestJS, Drizzle, zod or `infrastructure/`;
    - a module reaching into another module's internals instead of `public.ts` and events (`npm run check:boundaries` catches only some);
    - slow work (LLM, PDF, email, HTTP) inline or inside an event handler instead of the job queue, a hand-written worker or `setInterval` loop, or a job handler that isn't safe to run twice;
+   - `{{{ }}}` in a view on text that was not cleaned with `cleanHtml` / `cleanBasicHtml` when it was written;
    - ownership: `@owner` accepted from a body, missing `ownerScope`, wrong `@Roles`;
    - a new helper added in only one of `src/main.ts` and `web/js/app.js`; SSR-only constructs in views; a frontend build step.
 5. **Migrations:** read the SQL in `drizzle/`. Flag any drop-plus-add that is a rename, any data loss, and any SQL the doc's design didn't call for.
