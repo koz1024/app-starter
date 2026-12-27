@@ -20,6 +20,7 @@ The scaffolding commands are gone. They wrote whole modules from placeholder tem
 - Tags: `@index`, `@datetime`, `@mediumtext` and `@sample` on fields; `@internal`, `@unique(a, b)` and `@index(a, b)` on classes.
 - `@pattern` may contain groups, and `@default` is read as the type of its field.
 - Unit tests for the generator (`scripts/generate/tests`).
+- `docs/app/e2e-known-failures.md`: a list, empty at first, of e2e tests that fail for reasons outside the feature being built. The `tester` doesn't count them against a feature, and `implement-feature` adds a test only with evidence, such as the same failure on the base commit.
 - `toBoolean` in `src/shared/forms/formParse.ts`.
 
 ### Changed
@@ -27,10 +28,11 @@ The scaffolding commands are gone. They wrote whole modules from placeholder tem
 - `payment` and `integration` use the generated files. Their behaviour and tables are the same.
 - `npm test`, `test:scoped` and `test:changed` also cover `scripts/` and the standard module.
 - The docs, `AGENTS.md`, the agents (`architect`, `developer`, `reviewer`, `tester`) and the skills follow the new flow: they work from the standard module, create only the files a feature needs, and run `check:generated` with the other checks.
+- `implement-feature` writes deviations, unfixed findings, unverified items and flaky tests into the feature doc ("As built: deviations and minor findings") by itself. It used to only mention them in its report. When it closes a feature, it also ticks it off in `INDEX.md`, not only in `TODO.md`.
 
 ### Upgrading an app
 
-1. Take over `scripts/`, `docs/system/`, `.claude/`, `AGENTS.md`, `src/shared/forms/formParse.ts`, `src/shared/tests/support/definedOnly.ts`, and the changed lines of `package.json` and `tsconfig.json`.
+1. Take over `scripts/`, `docs/system/`, `.claude/`, `AGENTS.md`, `src/shared/forms/formParse.ts`, `src/shared/tests/support/definedOnly.ts`, `docs/app/e2e-known-failures.md` (unless the app already has one), and the changed lines of `package.json` and `tsconfig.json`.
 2. That alone changes nothing in your modules, unless a model has `@table(…)`: `generate` would write new files for it next to the old ones. Either remove the tag, and that model stays hand-written, or move the module over.
 3. To move a module over: tag its models (`@table(…)`, with the parentheses, and `@internal` where no request writes them), add `@unique(a, b)` / `@index(a, b)` for composite indexes you had added to a schema by hand, delete `infrastructure/schemas/<table>.ts` and the old `tests/fixtures/<Model>.generated.ts`, run `npm run generate -- <module>`, and replace the inline schemas, DTOs and `toModel` with imports. Fix what `npm run typecheck` reports. Store queries you had added to a generated fake go into a subclass.
 4. Run `npm run db:generate`: it must find no changes, except that a composite index may get a new name (`<table>_<columns>_unique` / `_idx`). Any other change means the model's tags don't describe your table yet.

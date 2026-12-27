@@ -76,6 +76,22 @@ Sections marked *(optional)* are included only when they carry something. Add fe
 
 - <Question> — options considered: <A>, <B>.
 
+## As built: deviations and minor findings *(written by `implement-feature`, never while grooming)*
+
+<Only the groups that have entries. Each entry is understandable without the build's reports.>
+
+**Differences from the design**
+- <What was built instead, and why.>
+
+**Minor findings, not fixed**
+1. <Where (`file`, method), what is wrong, what it leads to.> *Fix:* <the suggested change>.
+
+**Not verified**
+- <What, and why.>
+
+**Flaky tests seen** *(those not in `docs/app/e2e-known-failures.md`)*
+- <Spec file › test name>: <the error; passed on re-run>.
+
 ## Notes *(optional)*
 
 <Context that doesn't fit above: rejected alternatives, follow-ups, known limitations.>

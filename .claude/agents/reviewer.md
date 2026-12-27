@@ -53,7 +53,7 @@ Each review round costs a developer run, a re-review and, later, a tester run, s
 
 - Go through **all** the criteria and **all** eight categories above before you write anything. Finding a blocker is not a reason to stop looking; one blocker is often next to three more.
 - When you see a defect, look for the same mistake elsewhere in the diff (the same missing owner scope in the other handlers, the same `{{{ }}}` in the other views) and list every instance, or one finding that names all the places.
-- Don't hold back minor findings to keep the list short: label them `minor` and the orchestrator decides. Do hold back anything that's only taste.
+- Don't hold back minor findings to keep the list short: label them `minor`; the orchestrator writes the unfixed ones into the feature doc, so word each one to be understood without your report. Do hold back anything that's only taste.
 - A later round must not turn up something that was already visible in the diff of the first. If it does, that was your miss. In a re-review, check the fixes, and still look at the whole diff once more for what the fixes broke.
 - Findings are independent where you can make them so: each with its own file, line and fix, so the developer can apply all of them in one run. If two share a root cause, say so in one finding.
 

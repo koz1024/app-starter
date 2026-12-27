@@ -44,24 +44,50 @@ Launch the `reviewer` agent: the doc path and the base commit. It returns ranked
 - `APPROVE`: continue.
 - `CHANGES REQUESTED`: launch a fresh `developer` in `fix` mode with **all** the **blocker** and **major** findings in **one** run (the doc path, the build file path, the complete findings list, "fix all of these, nothing else"); findings addressed to the user are asked of the user. Then review again, with a fresh reviewer.
 - The reviewer is told to find everything in its first pass, so a second review should confirm the fixes, not discover new problems. If a re-review reports something that was already in the first diff, say so in the final report.
-- **At most 2 rounds** of fix-and-review. If blockers remain after that, stop and report them. Minor findings are reported at the end, not fixed.
+- **At most 2 rounds** of fix-and-review. If blockers remain after that, stop and report them. Minor findings are not fixed; you write them into the feature doc in step 5.
 
 ## 4. Verify: `tester`
 
 Launch the `tester` agent with the doc path and the build file path; the build file holds the developer's **Tester handoff** and **criterion map**, which the tester writes its specs from instead of reading the source. It runs the whole unit suite once, then brings up the throwaway environment with `npm run -s verify:up` (MySQL container, migrations, seed, build, boot), and checks every criterion end to end by **writing Playwright specs** into the repository (`src/modules/<module>/tests/e2e/<NNN>-<slug>.e2e.ts`, tagged `@NNN`, one test per criterion), plus integration tests where a spec can't reach. It finishes by running the whole e2e suite, so earlier features' specs act as the regression check. Claude in Chrome is only its manual fallback. It reports every defect it finds in that one run (it does not stop at the first), as `PASS` or `FAIL` with a criterion table.
 
 - `PASS`: continue.
+- **A failure in another feature's spec** that isn't listed in `docs/app/e2e-known-failures.md`: treat it as this feature's regression, unless the base commit shows otherwise (see [Known failures](#known-failures)). If the base commit fails too, add the row; that failure no longer blocks.
 - `FAIL`: launch a fresh `developer` in `fix` mode with **all** its findings in one run ("fix all of these, the code and its unit tests; the tester will re-run the checks"), run a fresh reviewer on the new changes, then verify again. This shares the 2-round budget from step 3: if it still fails, stop and report.
 - **Re-runs are cheap because the specs persist.** Launch a fresh tester for each verification after a fix round, with: the doc path, the build file path, the tester's **previous report** (criteria table and findings), the **developer's fix report** (files changed, finding by finding), and the instruction "re-run". It starts from those instead of re-reading the docs and the source. It rebuilds the environment, re-runs the feature's existing specs, adds specs for the fixed findings and their nearest variations, and re-runs the whole e2e suite. Nothing is carried over from the previous run: every criterion has fresh evidence. A failing spec stays in the working tree until the developer's fix makes it pass.
 - A finding addressed to the user (spec ambiguity) is asked of the user.
 - Anything "not verified" (no Docker, no browser, etc.) goes into the final report as is, and keeps the feature from `DONE` unless the user accepts the gap.
 
+### Known failures
+
+`docs/app/e2e-known-failures.md` lists the e2e tests that fail for reasons no feature being built has caused. You maintain it, without asking the user, but a test goes on it only with evidence:
+
+- **It fails on the base commit too.** Check that with the tester's environment down (`npm run -s verify:status`), in a separate worktree, so the feature's uncommitted changes stay where they are:
+  ```bash
+  git worktree add --detach <scratchpad>/base <base commit>
+  ln -s "$PWD/node_modules" <scratchpad>/base/node_modules
+  cd <scratchpad>/base && npm run -s verify:up && npm run -s e2e -- <module> --grep='<test name>' --repeat-each=20
+  npm run -s verify:down    # still in the worktree
+  ```
+  Then, back in the repository, `git worktree remove --force <scratchpad>/base`. If the feature changed `package-lock.json`, run `npm ci` in the worktree instead of the symlink.
+- **Or the environment lacks something the spec needs** (a variable `verify:up` doesn't set, for example), and the spec or its error says so.
+
+Put the evidence in the row ("3 of 20 on `<base>`, 2 of 20 with <NNN>"). The feature's own specs never go on the list. A test that failed once, passed on the re-run and never failed on the base commit doesn't go on it either: it goes into the feature doc (step 5). If the base commit passes every time and you still doubt that the feature is the cause, ask the user. Remove a row when the cause it names is fixed and the test passes.
+
 ## 5. Close
 
 1. Read the doc and diff once yourself: the developer's report should account for every deviation from the spec. Where the build differs, update the doc to describe what was actually built (that's what `DONE` means in the README), but never rewrite Story, Acceptance criteria or Decisions to fit the code; if one of those is wrong, tell the user.
-2. Set `**Status:**` to `DONE` and mirror it in the README row. If a part was left out, keep `IN PROGRESS` and say in the status line what's left.
-3. If the feature is listed in `TODO.md`, mark it ✅.
-4. Commit your changes, but don't push or open a PR unless the user asked.
+2. **Write down what is left over; don't ask whether to.** Everything you would otherwise only mention in the final report goes into the feature doc's `## As built: deviations and minor findings` section (format in the `groom-feature` skill's `references/feature-template.md`), after the Code map and Decisions and before Notes:
+   - deviations from the design, and gaps the build had to fill;
+   - every review or test finding that was not fixed, with the place, the consequence and the suggested fix;
+   - everything "not verified", and why;
+   - flaky tests that are not on the known-failures list.
+
+   Collect them from **all** the reports of the run and the build file's Progress, not only the last ones, and drop what a later fix round solved. Each entry must make sense to someone who hasn't seen the reports: they are gone after this session, and `.verify/` isn't in git. A trap that later features will run into also goes into `docs/app/conventions.md` under **Known traps**. Nothing left over: write no section. Writing a finding down doesn't accept it: a blocker, a major finding or an unverified criterion still keeps the feature from `DONE` as described above.
+3. Set `**Status:**` to `DONE` and mirror it in the README row. If a part was left out, keep `IN PROGRESS` and say in the status line what's left.
+4. If the app also keeps a `TODO.md` or an `INDEX.md` (in the root or under `docs/`) and the feature is listed there, mark it ✅. When both list it, mark both.
+5. Commit your changes, the docs included, but don't push or open a PR unless the user asked.
+
+**Stopping early** (a blocker after round 2, a question the user has to answer, no Docker): do 5.2 anyway, with the open blockers and majors first, keep `IN PROGRESS` and say in the status line what's left.
 
 ## 6. Report
 
@@ -69,7 +95,7 @@ Tell the user, in this order:
 - the doc and its new status;
 - what was built (a short list of files or areas);
 - the verification result: commands and the criterion table's outcome, with the e2e spec test that proves each criterion, and the command to re-run them (`npm run -s verify:up`, then `npm run -s e2e -- --feature NNN`, then `npm run -s verify:down`);
-- deviations from the spec, "not verified" items, minor review findings;
+- what you wrote down: the deviations, unfixed findings and "not verified" items in one line each, with a link to the doc's "As built" section, and the rows added to or removed from `docs/app/e2e-known-failures.md` with their evidence. Say it as done, not as an offer; point out the ones that need the user's decision;
 - extras from the user's message that were not built (need grooming);
 - the usage table from `npm run usage` (tokens and minutes per run, so the user sees what the feature cost);
 - a suggestion to review the diff and commit it.

@@ -55,5 +55,6 @@ Read what applies to your role. `docs/system/*` is the starter kit's; `docs/app/
 | [docs/app/README.md](docs/app/README.md) | What the app docs folder holds | you add an app doc |
 | [docs/app/architecture.md](docs/app/architecture.md) | **This app's** module map, its events and ports | you touch more than one module, add a module or a cross-module call |
 | [docs/app/conventions.md](docs/app/conventions.md) | **This app's** conventions and known traps, on top of the kit's | you write controllers or services |
+| [docs/app/e2e-known-failures.md](docs/app/e2e-known-failures.md) | End-to-end tests known to fail for reasons outside the feature being built | an older feature's e2e spec fails |
 | `docs/app/agent-brief.md` *(optional)* | **This app's** additions to the agent brief | you are one of the agents and it exists |
 | [docs/app/features/README.md](docs/app/features/README.md) | The feature index; [000-cms.md](docs/app/features/000-cms.md) is an example of a feature doc | you groom, build or review a feature |
