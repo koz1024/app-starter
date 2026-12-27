@@ -1,8 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, inArray, like } from 'drizzle-orm';
+import { and, eq, inArray, like, sql } from 'drizzle-orm';
 import { APP_DB } from '../../../../shared/persistence/PersistenceModule';
 import type { AppDb } from '../../../../shared/persistence/db';
 import { users } from '../schemas/users';
+import type { NewUserRow } from '../schemas/users';
 import { User } from '../../domain/models/User';
 import type { UserRole } from '../../domain/models/User';
 
@@ -41,12 +42,35 @@ export class UserStore {
     return created;
   }
 
+  async update(id: number, data: Partial<Pick<NewUserRow, 'email' | 'name' | 'timezone'>>): Promise<User | null> {
+    if (Object.keys(data).length > 0) await this.db.update(users).set(data).where(eq(users.id, id));
+    return this.findById(id);
+  }
+
+  /** Also ends every earlier session. */
+  async setPassword(id: number, passwordHash: string): Promise<User | null> {
+    await this.db
+      .update(users)
+      .set({ passwordHash, sessionVersion: sql`${users.sessionVersion} + 1` })
+      .where(eq(users.id, id));
+    return this.findById(id);
+  }
+
+  /** Signs the user out everywhere: every token issued so far stops working. */
+  async endSessions(id: number): Promise<User | null> {
+    await this.db.update(users).set({ sessionVersion: sql`${users.sessionVersion} + 1` }).where(eq(users.id, id));
+    return this.findById(id);
+  }
+
   private toModel(row: typeof users.$inferSelect): User {
     return new User({
       id: row.id,
       email: row.email,
       passwordHash: row.passwordHash,
       role: row.role as UserRole,
+      name: row.name,
+      timezone: row.timezone,
+      sessionVersion: row.sessionVersion,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     });

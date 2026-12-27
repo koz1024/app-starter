@@ -1,7 +1,7 @@
 /**
  * The provider's own product record for a product, created the first time a one-click subscription
  * needs it (the Subscriptions API wants an existing product id). One per (provider, product).
- * @table(product_provider_refs)
+ * @table(product_provider_refs) @internal
  */
 export class ProductProviderRef {
   readonly id: number;

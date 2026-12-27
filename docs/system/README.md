@@ -1,6 +1,6 @@
 # NestJS + Drizzle + HTMX App Template
 
-A NestJS application template with clean-architecture modules, Drizzle ORM on MySQL, and a mixed SSR/CSR frontend built with Handlebars, HTMX and Alpine — no bundler required. See [ADR.md](ADR.md) for the original design rationale and [ANNOTATIONS.md](ANNOTATIONS.md) for the domain model annotation format `scaffold generate` consumes.
+A NestJS application template with clean-architecture modules, Drizzle ORM on MySQL, and a mixed SSR/CSR frontend built with Handlebars, HTMX and Alpine — no bundler required. See [ADR.md](ADR.md) for the original design rationale and [ANNOTATIONS.md](ANNOTATIONS.md) for the domain model tags `npm run generate` reads. What a module looks like is shown by the [standard module](standard-module/README.md).
 
 ## Stack
 
@@ -16,12 +16,17 @@ A NestJS application template with clean-architecture modules, Drizzle ORM on My
 ```
 src/
   shared/
-    auth/         # RolesGuard, @Roles, @CurrentUser, JwtUser type
+    auth/         # RolesGuard, Sessions, @Roles, @CurrentUser, JwtUser type
     persistence/  # Drizzle pool + PersistenceModule (global), SQL helpers
     events/       # in-process EventBus (global)
     errors/       # asBadRequest, requireText
     forms/        # form-parsing helpers for web controllers
     tests/support # helpers for the Playwright e2e specs
+    html/         # cleaning of HTML that users write
+    csv/          # CSV text and downloads
+    http/         # larger JSON bodies on chosen paths
+    jobs/         # database-backed job queue, schedules and worker (global)
+    time/         # calendar dates, local time in a timezone
     ui/           # RenderX interceptor, error filter, layouts, shared components, /_partials
   modules/
     <name>/
@@ -32,18 +37,20 @@ src/
       <Name>Module.ts
 web/                # served at /static — outside src, no compilation needed
   css/app.css
-  js/app.js         # registers shared partials + the HTMX hybrid-render extension
+  js/app.js         # registers shared partials + the HTMX hybrid-render extension; errors, toasts, navigation
+  js/popup*.js, confirm-dialog.js, menu.js, settings-tabs.js  # see WEB.md
 scripts/
   seed.ts           # creates the admin user from ADMIN_EMAIL / ADMIN_PASSWORD
-  scaffold.ts       # `npm run scaffold -- module <name>` — generates a new module (see below)
-  templates/module/ # placeholder templates scaffold.ts renders
-  checkBoundaries.ts, verify.ts, test.ts, e2e.ts, usage.ts  # see the scripts table
+  generate.ts       # `npm run generate` — writes the *.generated.ts files from the models (see below)
+  generate/         # its implementation and tests
+  checkBoundaries.ts, verify.ts, test.ts, e2e.ts, usage.ts, jobs.ts  # see the scripts table
 drizzle/            # generated SQL migrations + snapshots
 .claude/            # the agents and the groom-feature / implement-feature skills (see AGENTS.md)
 docs/system/        # the kit's docs; docs/app/ is the app's
+  standard-module/  # a complete example module, typechecked and tested: the pattern for new code
 ```
 
-Two modules exist today: `auth` (users, JWT login/register) and `cms` (a `Page` entity, publicly readable, changed by its author or an admin). `cms` is the worked example: [docs/app/features/000-cms.md](../app/features/000-cms.md) describes it as a feature, and its e2e spec is the model for new ones. Generated modules differ from it in one way: they are owner-scoped (logged-in only, each user sees their own rows).
+The modules today: `auth` (users, JWT login/register), `integration`, `payment` and `cms` (a `Page` entity, publicly readable, changed by its author or an admin). `integration` and `payment` are optional features ([001](../app/features/001-integration.md), [002](../app/features/002-payment.md) say how to remove them). `cms` is there to be used, changed or deleted; [000-cms.md](../app/features/000-cms.md) describes it, as an example of a feature doc. None of them is the pattern for new code: that is the [standard module](standard-module/README.md).
 
 ## Prerequisites
 
@@ -73,7 +80,7 @@ Two modules exist today: `auth` (users, JWT login/register) and `cms` (a `Page` 
 4. Generate and apply migrations:
 
    ```bash
-   npm run db:generate   # reads every modules/**/infrastructure/schemas/*.ts, writes SQL into drizzle/
+   npm run db:generate   # reads every src/{modules,shared}/**/infrastructure/schemas/*.ts, writes SQL into drizzle/
    npm run db:migrate    # applies pending migrations to the database
    ```
 
@@ -89,7 +96,7 @@ Two modules exist today: `auth` (users, JWT login/register) and `cms` (a `Page` 
    npm run start:dev     # builds with swc in watch mode + runs with --watch
    ```
 
-   The app listens on `http://localhost:<PORT>` (default `3000`). Visit `/pages` (public) or `/login` to sign in as the seeded admin and manage pages at `/pages/new`.
+   The app listens on `http://localhost:<PORT>` (default `3000`). Visit `/` for the landing page, `/pages` (public) or `/login` to sign in as the seeded admin and manage pages at `/pages/new`.
 
 ## Environment variables
 
@@ -97,10 +104,12 @@ Two modules exist today: `auth` (users, JWT login/register) and `cms` (a `Page` 
 | --- | --- |
 | `NODE_ENV` | `development` / `production` |
 | `PORT` | HTTP port the Nest app listens on |
+| `APP_NAME` / `APP_TAGLINE` | The name shown in the navigation, on the landing page and to vendors (default "App"), and the optional line under it on the landing page |
 | `DATABASE_URL` | mysql2 connection string, e.g. `mysql://root:password@localhost:3306/appdb` |
 | `JWT_SECRET` | Signing secret for access tokens — set a long random value outside of dev |
 | `JWT_EXPIRES_IN` | Token lifetime, e.g. `7d` |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Credentials `db:seed` uses to create the initial admin account |
+| `JOBS_WORKER` / `JOBS_CONCURRENCY` / `JOBS_POLL_MS` / `JOBS_LEASE_MS` / `JOBS_SHUTDOWN_MS` | Background jobs: worker `on` (default) or `off` for this process (it can still enqueue); jobs at once (5); poll wait (1000 ms); how long a dead worker's job stays claimed (60000 ms); how long shutdown waits for running jobs (25000 ms). The host's stop grace period must exceed `JOBS_SHUTDOWN_MS` (`docker stop` allows only 10 s by default). A separate worker is the same build with its own `PORT` and `JOBS_WORKER=on`, the web process set to `off`. |
 
 ## Scripts
 
@@ -115,29 +124,30 @@ Two modules exist today: `auth` (users, JWT login/register) and `cms` (a `Page` 
 | `npm run db:migrate` | Apply pending migrations to `DATABASE_URL` |
 | `npm run db:push` | Push schema changes directly without generating a migration (prototyping only) |
 | `npm run db:studio` | Open Drizzle Studio against the configured database |
-| `npm run scaffold -- module <name>` | Generate a new module at `src/modules/<name>` and register it in `AppModule.ts` |
-| `npm run scaffold -- generate <module>` | Regenerate the Drizzle schema, controller Zod schemas, service DTOs and test fixtures for every annotated model in a module |
+| `npm run generate [-- <module>…]` | Write the `*.generated.ts` files (Drizzle schema, row mapping, DTOs, Zod schemas, test fixtures) from the models |
+| `npm run check:generated` | Fail when a generated file is out of date or edited by hand |
 | `npm run db:seed` | Create the admin user from `.env` if it doesn't already exist |
 | `npm run check:boundaries` | Fail on an import that crosses a module boundary other than through `public.ts` |
 | `npm test` / `npm run -s test:changed` / `npm run -s test:scoped -- <module>` | Unit tests: all, the modules with uncommitted changes, or the named ones |
 | `npm run verify:up` / `verify:down` / `verify:status` | Throwaway MySQL container and compiled app for end-to-end checks (ports 3307 / 3999, `VERIFY_DB_PORT` / `VERIFY_APP_PORT`) |
 | `npm run -s e2e [-- <module>… \| --feature NNN]` | Playwright specs against the verification environment |
+| `npm run -s jobs -- dead [--type t] [--limit n]` / `-- retry <id>` / `-- retry --type t` | List dead background jobs, retry one or all of a type |
 | `npm run usage` | Token usage per run of the latest Claude Code session in this repo |
 
 ## Auth model
 
 - `POST /api/auth/register`, `/login`, `/logout` — JSON API, `login` also sets an httpOnly `access_token` cookie
 - `/login`, `/register` — matching web pages
-- `RolesGuard` (global, via `APP_GUARD`) reads `Authorization: Bearer <token>` first, falling back to the `access_token` cookie, so SSR pages, HTMX fragments and pure API clients all authenticate the same way. It always attempts to parse the token so `req.user` (and therefore `user.isAdmin` in views) is populated even on public routes.
+- `RolesGuard` (global, via `APP_GUARD`) reads `Authorization: Bearer <token>` first, falling back to the `access_token` cookie, so SSR pages, HTMX fragments and pure API clients all authenticate the same way. The token holds only the user id and a session version; the guard loads the user on every request (`Sessions`), so a changed role counts at once and a revoked session stops working. It always attempts this, so `req.user` (and therefore `user.isAdmin` in views) is populated even on public routes.
 - `@Roles(...)` on a handler controls access:
   - no token → `401 Unauthorized` unless the route allows `all`
   - token present but wrong role → `403 Forbidden`
   - `all` → anyone, including anonymous
   - `authenticated` → any logged-in user
-  - `owner` → any authenticated user at the guard; the real ownership check is the optional `ownerId` argument on generated service/store methods (see below)
-  - any other string → must match `user.role` from the JWT (e.g. `admin`)
+  - `owner` → any authenticated user at the guard; the real ownership check is the optional `ownerId` argument on service/store methods (see below)
+  - any other string → must match `user.role` (e.g. `admin`)
 
-Generated CRUD (from `scaffold module` / `scaffold generate`) threads an optional `ownerId` through controller → service → store. When it is passed, list/search are filtered to that owner and get/update/delete 404 if the row is not theirs; omit it for unscoped access. Controllers pass `ownerScope(user)` (`src/shared/auth/ownerScope.ts`) — `undefined` for admins so they see every row, `user.sub` for everyone else. A model without `@owner` does not get the argument.
+Services and stores of an owned model take an optional `ownerId`, and controllers pass `ownerScope(user)` (`src/shared/auth/ownerScope.ts`): `undefined` for admins so they see every row, `user.sub` for everyone else. When it is passed, list/search are filtered to that owner and get/update/delete 404 if the row is not theirs.
 
 ## Rendering model (SSR + HTMX from one template)
 
@@ -150,7 +160,7 @@ Shared components (e.g. `nav.hbs`) live in `src/shared/ui/views/components/` and
 
 ## Validation: Zod in controllers, not `class-validator`
 
-Controllers validate input with plain Zod schemas and `.safeParse(body)` inside the handler (see `PageWebController`/`PageApiController`), instead of DTO classes + a global `ValidationPipe`. That's deliberate:
+Controllers validate input with plain Zod schemas and `.safeParse(body)` inside the handler (see the standard module's controllers), instead of DTO classes + a global `ValidationPipe`. That's deliberate:
 
 - No `class-validator`/`class-transformer` dependencies and no DTO-per-shape boilerplate class to keep in sync — a Zod schema is a plain object, and `z.infer<typeof Schema>` derives the TS type for free.
 - Web and API controllers need different error responses on invalid input (Web returns `422` with `{ errors }` so the form can re-render inline; API throws `BadRequestException` for a standard `400` JSON error). A single global `ValidationPipe` forces one error shape everywhere; a `safeParse()` per handler makes that branch trivial and explicit.
@@ -166,38 +176,18 @@ Keep controller-level Zod schemas dumb (types/shapes only) and push "is this all
 
 ## Adding a new module
 
-Run the scaffolding script instead of boilderplainting or copying `src/modules/cms` by hand:
+Write it after the [standard module](standard-module/README.md): a complete example whose files are typechecked and tested with the rest of the repository. There is no command that creates a module; the code that only repeats a model's fields is generated, everything else is written for the feature. The steps are in [WORKFLOW.md](WORKFLOW.md):
 
-```bash
-npm run scaffold module product      # or blogPost / blog-post / blog_post
-```
+1. Write `src/modules/<name>/domain/models/<Model>.ts`, tagged `@table(…)` ([ANNOTATIONS.md](ANNOTATIONS.md)).
+2. `npm run generate -- <name>` writes the table, the row mapping, the DTOs, the Zod schemas and the test fixtures.
+3. `npm run db:generate`, read the SQL, `npm run db:migrate`.
+4. Write the store, service, controllers, views and tests the feature needs.
+5. Register the module in `src/AppModule.ts` and add a nav link.
+6. `npm run typecheck && npm run check:boundaries && npm run check:generated && npm test`.
 
-This generates a complete, working module at `src/modules/<name>/` — domain model, Drizzle schema, store, service, API + Web controllers, all four `.hbs` views (`list`, `detail`, `new`, `edit`), and tests — with pagination, search, soft delete, `@RenderX`, `@Roles`, and owner-scoped CRUD (`ownerId?` on service/store methods, `ownerScope(user)` from the controllers). The placeholder model has a `name` field plus `@owner` `ownerId`. It also registers the new module in `src/AppModule.ts` automatically.
+## Generated code
 
-Flags: `--force` to overwrite an existing module folder, `--no-register` to skip the `AppModule.ts` edit.
-
-After scaffolding:
-
-1. `npm run db:generate && npm run db:migrate` — create the new table.
-2. Add a nav link in `src/shared/ui/views/components/nav.hbs`.
-3. Adjust fields in `domain/models/<Model>.ts`, annotating them per [ANNOTATIONS.md](ANNOTATIONS.md), then run `npm run scaffold -- generate <name>` to regenerate the Drizzle schema, store, controllers, service DTOs and test fixtures.
-4. `npm run typecheck && npm test`.
-
-The templates the script renders from live in `scripts/templates/module/` (`.tpl` files, so `tsc` doesn't try to typecheck their `__Token__` placeholders); the CLI itself is `scripts/scaffold.ts` plus `scripts/scaffold/*.ts` (naming, rendering, `AppModule.ts` registration) and `scripts/generate/*.ts` (model parsing, code emission, splicing).
-
-## Generating code from a model (`scaffold generate`)
-
-`npm run scaffold -- generate <module>` parses every `domain/models/*.ts` (and `domain/valueObjects/*.ts`) in a module and regenerates the code that mirrors its fields:
-
-- `infrastructure/schemas/<table>.ts` — the whole Drizzle table file is rewritten.
-- `Create<Model>Schema` / `Update<Model>Schema` in both `<Model>ApiController.ts` and `<Model>WebController.ts` — replaced in place.
-- `Create<Model>Dto` / `Update<Model>Dto` in `<Model>Service.ts` — replaced in place.
-- `tests/fixtures/<Model>.generated.ts` — a `make<Model>` factory and `Fake<Model>Store`, rewritten in full. When the model has `@owner`, the fake's query methods take `ownerId?` like the real store.
-- `<Model>Store.searchBy<Field>` — spliced in place; takes `ownerId?` when the model has `@owner`.
-
-If a model doesn't have a controller, service, store or view yet, `generate` creates them from `scripts/templates/module/` first, then splices in the model's fields.
-
-See [ANNOTATIONS.md](ANNOTATIONS.md) for the JSDoc annotation vocabulary (`@unique`, `@column`, `@derive`, `@owner`, …) that drives generation, and for which files are regenerated on every run versus written once and left alone.
+A file named `*.generated.ts` belongs to the generator and is never edited; the generator never touches any other file. So `npm run generate` is safe to run at any time, and `npm run check:generated` can tell when somebody forgot to. The files, the rules for models and the limitations are in [GENERATOR.md](GENERATOR.md).
 
 ## License
 

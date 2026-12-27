@@ -6,7 +6,7 @@ This app's modules, who may depend on whom, its events and its cross-boundary po
 
 | Module | Owns | May depend on |
 | --- | --- | --- |
-| `auth` | `User` (roles `admin` and `user`), login, register, logout; `UserQuery` for other modules | — |
+| `auth` | `User` (roles `admin` and `user`), login, register, logout, the landing page, `/settings` with the account forms; `UserQuery`, `HomePages` and `SettingsGroups` for other modules | — |
 | `payment` | `Provider` (a seller's Stripe keys, sealed), `Product`, `Price`, `Charge`, `ChargeItem`, `ChargeEvent`, `ChargeRefund`, `Purchase`, `PaymentCustomer`, `ProductProviderRef`, `Subscription`; checkout, one-click charges, Stripe webhooks, the payer's `/purchases` (see [002-payment.md](features/002-payment.md)) | `auth` (payer emails, via `UserQuery`) |
 | `integration` | `Integration`: an owner's connected LLM (OpenRouter) or email (Resend, Mailgun) account, key sealed with `SecretBox`; the `LlmClient` and `EmailSender` commands (see [001-integration.md](features/001-integration.md)) | — |
 | `cms` | `Page` (slug, title, content, published, author), public page list and detail, authoring (see [000-cms.md](features/000-cms.md)) | — |
@@ -23,7 +23,3 @@ This app's modules, who may depend on whom, its events and its cross-boundary po
 ## Ports
 
 None yet.
-
-## Traps when running `generate` here
-
-None yet beyond the kit's ([GENERATOR.md](../system/GENERATOR.md#traps-when-running-generate)).

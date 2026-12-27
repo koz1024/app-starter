@@ -1,5 +1,5 @@
-// Hand-owned helpers for the payment tests: the generated fixtures (`*.generated.ts`) are rewritten by
-// `generate`, and `makeProduct` there defaults the key to `sample-key`, which the model refuses.
+// Hand-owned helpers for the payment tests: the generated fakes know only the basic queries, so the
+// stores' own ones are added here.
 import { Product } from '../../domain/models/Product';
 import { ChargeItem } from '../../domain/models/ChargeItem';
 import { Purchase } from '../../domain/models/Purchase';
@@ -7,7 +7,9 @@ import type { Charge } from '../../domain/models/Charge';
 import type { Subscription } from '../../domain/models/Subscription';
 import type { PurchaseListRow } from '../../infrastructure/stores/PurchaseStore';
 import type { ChargeRefund } from '../../domain/models/ChargeRefund';
-import { makeRefund } from './refunds';
+import type { ChargeEvent } from '../../domain/models/ChargeEvent';
+import { makeChargeEvent } from './ChargeEvent.generated';
+import { makeChargeRefund as makeRefund } from './ChargeRefund.generated';
 import { FakeProductStore as GeneratedFakeProductStore, FIXTURE_OWNER_ID } from './Product.generated';
 import { FakePriceStore as GeneratedFakePriceStore } from './Price.generated';
 import { FakeChargeStore as GeneratedFakeChargeStore } from './Charge.generated';
@@ -43,7 +45,7 @@ export function chargeItem(overrides: Partial<ConstructorParameters<typeof Charg
   });
 }
 
-/** The generated fake, plus the lookups `ProductStore` has by hand, and an `update` that can clear the description. */
+/** The generated fake, plus the lookups `ProductStore` has by hand. */
 export class FakeProductStore extends GeneratedFakeProductStore {
   async findByIds(ids: number[], ownerId?: number): Promise<Product[]> {
     return this.products.filter((p) => ids.includes(p.id) && (ownerId === undefined || p.ownerId === ownerId));
@@ -52,30 +54,18 @@ export class FakeProductStore extends GeneratedFakeProductStore {
   async findByOwnerAndKey(ownerId: number, key: string): Promise<Product | null> {
     return this.products.find((p) => p.ownerId === ownerId && p.key === key) ?? null;
   }
-
-  async create(data: {
-    key: string; name: string; description: string | null; ownerId: number;
-  }): Promise<Product> {
-    const created = product({ id: this.products.length + 1, ...data });
-    this.products.push(created);
-    return created;
-  }
-
-  async update(
-    id: number,
-    data: Partial<{ key: string; name: string; description: string | null }>,
-    ownerId?: number,
-  ): Promise<Product | null> {
-    const existing = await this.findById(id, ownerId);
-    if (!existing) return null;
-    const updated = existing.withUpdates(data);
-    this.products = this.products.map((p) => (p.id === id ? updated : p));
-    return updated;
-  }
 }
 
-/** The generated fake, plus the by-product lookups. */
+/** The generated fake, plus the lookups `PriceStore` has by hand. */
 export class FakePriceStore extends GeneratedFakePriceStore {
+  async findByIds(ids: number[], ownerId?: number) {
+    return this.prices.filter((p) => ids.includes(p.id) && (ownerId === undefined || p.ownerId === ownerId));
+  }
+
+  async searchByCurrencyCode(query: string, _limit?: number, ownerId?: number) {
+    return this.prices.filter((p) => p.currencyCode.includes(query) && (ownerId === undefined || p.ownerId === ownerId));
+  }
+
   async findByProductId(productId: number) {
     return this.prices.filter((p) => p.productId === productId);
   }
@@ -86,6 +76,21 @@ export class FakePriceStore extends GeneratedFakePriceStore {
 
   async countByProductId(productId: number): Promise<number> {
     return this.prices.filter((p) => p.productId === productId).length;
+  }
+}
+
+/** Append-only, like the real store. */
+export class FakeChargeEventStore {
+  events: ChargeEvent[] = [];
+
+  async insert(data: { chargeId: number; type: string; payload: string }): Promise<ChargeEvent> {
+    const created = makeChargeEvent({ id: this.events.length + 1, ...data });
+    this.events.push(created);
+    return created;
+  }
+
+  async listByChargeId(chargeId: number): Promise<ChargeEvent[]> {
+    return this.events.filter((e) => e.chargeId === chargeId);
   }
 }
 
@@ -234,6 +239,14 @@ export class FakePurchaseStore {
 /** The generated fake charge store, plus the transactional insert. Items it was given are kept in `items`. */
 export class FakeChargeStore extends GeneratedFakeChargeStore {
   items: ChargeItem[] = [];
+
+  async findPendingByContextAndPrice(contextType: string, contextId: number, priceId: number): Promise<Charge | null> {
+    return this.charges.find((c) => c.contextType === contextType && c.contextId === contextId && c.priceId === priceId && c.status.isPending()) ?? null;
+  }
+
+  async findByProviderReference(providerReference: string): Promise<Charge | null> {
+    return this.charges.find((c) => c.providerReference === providerReference) ?? null;
+  }
 
   /** Newest first, like the real store; `payerIds: []` matches nothing. */
   async findFiltered(

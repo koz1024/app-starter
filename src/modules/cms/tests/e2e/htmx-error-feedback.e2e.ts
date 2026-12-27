@@ -1,5 +1,5 @@
 import { test, expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { BASE_URL, HX, unique, userApi, type JsonClient } from '../../../../shared/tests/support/e2e';
+import { confirmIn, BASE_URL, HX, unique, userApi, type JsonClient } from '../../../../shared/tests/support/e2e';
 
 /**
  * HTMX error feedback (web/js/app.js, web/js/error-feedback.js): a failed HTMX request tells the
@@ -171,15 +171,14 @@ test.describe('htmx error feedback', { tag: '@htmx-errors' }, () => {
   test('a failed delete stays and toasts (stubbed 409); a real delete goes to the list', async ({ browser }) => {
     const target = await newPage();
     const { context, page } = await signedIn(browser);
-    page.on('dialog', (d) => d.accept()); // hx-confirm
     await openDetail(page, target.slug);
     await stub(page, `/pages/${target.id}`, 409, { message: 'Page is in use' }, 'DELETE');
-    await page.getByRole('button', { name: 'Delete' }).click();
+    await confirmIn(page, 'Delete');
     await expect(toastText(page)).toHaveText('Page is in use');
     expect(new URL(page.url()).pathname).toBe(`/pages/${target.slug}`);
 
     await page.unrouteAll();
-    await page.getByRole('button', { name: 'Delete' }).click();
+    await confirmIn(page, 'Delete');
     await page.waitForURL((u) => u.pathname === '/pages');
     expect((await owner.raw.get(`/api/pages/${target.id}`)).status()).toBe(404);
     await context.close();
@@ -188,10 +187,9 @@ test.describe('htmx error feedback', { tag: '@htmx-errors' }, () => {
   test('401 on a delete button: no toast, no navigation to the list, the browser goes to login', async ({ browser }) => {
     const target = await newPage();
     const { context, page } = await signedIn(browser);
-    page.on('dialog', (d) => d.accept());
     await openDetail(page, target.slug);
     await context.clearCookies();
-    await page.getByRole('button', { name: 'Delete' }).click();
+    await confirmIn(page, 'Delete');
     await page.waitForURL(/\/login\?reason=expired/);
     expect(await seen(page, '__toastSeen')).toBeNull();
     expect((await owner.raw.get(`/api/pages/${target.id}`)).status()).toBe(200);

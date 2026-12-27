@@ -4,6 +4,7 @@ import { PersistenceModule } from './shared/persistence/PersistenceModule';
 import { SharedAuthModule } from './shared/auth/SharedAuthModule';
 import { EventsModule } from './shared/events/EventsModule';
 import { CryptoModule } from './shared/crypto/CryptoModule';
+import { JobsModule } from './shared/jobs/JobsModule';
 import { UiModule } from './shared/ui/UiModule';
 import { AuthModule } from './modules/auth/AuthModule';
 import { CmsModule } from './modules/cms/CmsModule';
@@ -16,6 +17,7 @@ import { PaymentModule } from './modules/payment/PaymentModule';
     PersistenceModule,
     EventsModule,
     CryptoModule,
+    JobsModule,
     SharedAuthModule,
     UiModule,
     AuthModule,

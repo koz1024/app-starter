@@ -1,34 +1,15 @@
 import type { FieldIR, ModelIR } from '../types';
+import { header, inCreate, inUpdate, optionalOnCreate, typeText } from './text';
 
-function tsTypeText(field: FieldIR): string {
-  return field.nullable ? `${field.tsType} | null` : field.tsType;
+function body(fields: FieldIR[], optional: (f: FieldIR) => boolean): string {
+  return fields.length === 0 ? '{}' : `{\n${fields.map((f) => `  ${f.name}${optional(f) ? '?' : ''}: ${typeText(f)};`).join('\n')}\n}`;
 }
 
-function createDtoFields(ir: ModelIR): FieldIR[] {
-  return ir.fields.filter((f) => f.owner || (!f.derive && (f.input === 'both' || f.input === 'create')));
-}
+/** What the service takes. The owner is in the create DTO (from `user.sub`, never from the request). */
+export function emitDto(ir: ModelIR): string {
+  return `${header(ir)}
+export interface Create${ir.Model}Dto ${body(ir.fields.filter((f) => f.owner || inCreate(f)), (f) => !f.owner && optionalOnCreate(f))}
 
-function updateDtoFields(ir: ModelIR): FieldIR[] {
-  return ir.fields.filter((f) => !f.owner && !f.derive && (f.input === 'both' || f.input === 'update'));
-}
-
-function buildInterfaceBody(fields: FieldIR[], optionalFn: (f: FieldIR) => boolean): string {
-  if (fields.length === 0) return '';
-  return fields.map((f) => `  ${f.name}${optionalFn(f) ? '?' : ''}: ${tsTypeText(f)};`).join('\n');
-}
-
-/**
- * Renders the `Create<Model>Dto` / `Update<Model>Dto` interfaces. The
- * `@owner` field is included in the create DTO (the service receives it
- * from `user.sub`, not the request body) but never in the update DTO.
- * `@derive`d fields never appear in either.
- */
-export function emitDtoInterfaces(ir: ModelIR): { createDecl: string; updateDecl: string } {
-  const createFields = createDtoFields(ir);
-  const updateFields = updateDtoFields(ir);
-
-  const createDecl = `export interface Create${ir.Model}Dto {\n${buildInterfaceBody(createFields, (f) => !f.owner && (f.default !== undefined || f.nullable))}\n}`;
-  const updateDecl = `export interface Update${ir.Model}Dto {\n${buildInterfaceBody(updateFields, () => true)}\n}`;
-
-  return { createDecl, updateDecl };
+export interface Update${ir.Model}Dto ${body(ir.fields.filter(inUpdate), () => true)}
+`;
 }

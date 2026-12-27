@@ -24,7 +24,7 @@ import { ChargeEventService } from '../../application/services/ChargeEventServic
 import { PurchaseService } from '../../application/services/PurchaseService';
 import { RefundService } from '../../application/services/RefundService';
 import { CHARGE_REFUNDED, type ChargeRefunded } from '../../public';
-import { charges } from '../../infrastructure/schemas/charges';
+import { charges } from '../../infrastructure/schemas/charges.generated';
 import { testCredentials } from '../fixtures/credentials';
 
 const url = process.env.DATABASE_URL;

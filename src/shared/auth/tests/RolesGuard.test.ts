@@ -1,22 +1,24 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { jwtUser } from '../../tests/support/users';
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import type { JwtUser } from '../JwtUser';
 import { RolesGuard } from '../RolesGuard';
 
-const TOKENS: Record<string, { sub: number; email: string; role: string }> = {
-  admin: { sub: 1, email: 'a@x.io', role: 'admin' },
-  user: { sub: 2, email: 'u@x.io', role: 'user' },
-  editor: { sub: 3, email: 'e@x.io', role: 'editor' },
+const TOKENS: Record<string, JwtUser> = {
+  admin: jwtUser(1, { email: 'a@x.io', role: 'admin' }),
+  user: jwtUser(2, { email: 'u@x.io', role: 'user' }),
+  editor: jwtUser(3, { email: 'e@x.io', role: 'editor' }),
 };
 
 function run(meta: string[] | undefined, auth?: { bearer?: string; cookie?: string }) {
   const reflector = { getAllAndOverride: () => meta } as any;
-  const jwt = {
-    verifyAsync: async (t: string) => {
-      if (!TOKENS[t]) throw new Error('bad');
-      return TOKENS[t];
+  const sessions = {
+    authenticate: async (t: string) => {
+      if (t === 'db-down') throw new Error('database is down');
+      return TOKENS[t] ?? null;
     },
-  } as any;
+  };
   const req: any = {
     headers: auth?.bearer ? { authorization: `Bearer ${auth.bearer}` } : {},
     cookies: auth?.cookie ? { access_token: auth.cookie } : {},
@@ -26,7 +28,7 @@ function run(meta: string[] | undefined, auth?: { bearer?: string; cookie?: stri
     getClass: () => null,
     switchToHttp: () => ({ getRequest: () => req }),
   } as any;
-  const result = new RolesGuard(reflector, jwt).canActivate(ctx);
+  const result = new RolesGuard(reflector, sessions).canActivate(ctx);
   return { result, req };
 }
 
@@ -75,6 +77,10 @@ describe('RolesGuard', () => {
         assert.equal(await run(meta, { bearer: 'nope' }).result, true);
       }
     });
+  });
+
+  it('a failing user lookup is an error, not a sign-out', async () => {
+    await assert.rejects(run(['authenticated'], { bearer: 'db-down' }).result, /database is down/);
   });
 
   describe("combined ['admin', 'editor']", () => {

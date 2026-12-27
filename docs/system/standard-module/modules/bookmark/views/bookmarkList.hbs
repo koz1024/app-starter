@@ -1,0 +1,69 @@
+<div class="page-header">
+  <h1>Bookmarks</h1>
+  <a class="btn btn--primary" href="/bookmarks/new" hx-get="/bookmarks/new" hx-target="#main" hx-push-url="true">+ New bookmark</a>
+</div>
+
+<form class="page-search" hx-get="/bookmarks/search" hx-target="#main" hx-push-url="true">
+  <input
+    type="search"
+    name="q"
+    placeholder="Search by title… (3+ characters)"
+    value="{{query}}"
+    hx-get="/bookmarks/search"
+    hx-trigger="keyup[target.value.length >= 3] changed delay:300ms, search"
+    hx-target="#main"
+    hx-push-url="true"
+  >
+  <button type="submit" class="btn btn--ghost btn--sm">Search</button>
+  {{#if query}}
+  <a class="btn btn--ghost btn--sm" href="/bookmarks" hx-get="/bookmarks" hx-target="#main" hx-push-url="true">Clear</a>
+  {{/if}}
+</form>
+
+{{#if bookmarks.length}}
+<div class="card-list">
+  {{#each bookmarks}}
+  <div class="card" id="bookmark-{{id}}">
+    <div class="card__title">
+      <a href="/bookmarks/{{id}}" hx-get="/bookmarks/{{id}}" hx-target="#main" hx-push-url="true">{{title}}</a>
+    </div>
+    <div class="card__meta">{{host}}{{#if pinned}} · Pinned{{/if}} · Updated {{date updatedAt}}</div>
+    <div class="card__actions">
+      <a class="btn btn--ghost btn--sm" href="/bookmarks/{{id}}/edit" hx-get="/bookmarks/{{id}}/edit" hx-target="#main" hx-push-url="true">Edit</a>
+      <!-- In a list the button removes its own card; on the detail page it navigates away instead. -->
+      <button
+        class="btn btn--danger btn--sm"
+        hx-delete="/bookmarks/{{id}}"
+        hx-confirm="Delete this bookmark?"
+        hx-target="#bookmark-{{id}}"
+        hx-swap="outerHTML"
+        hx-push-url="false"
+      >Delete</button>
+    </div>
+  </div>
+  {{/each}}
+</div>
+
+{{#if pagination}}
+<div class="pagination">
+  {{#if pagination.hasPrev}}
+  <a class="btn btn--ghost btn--sm" href="/bookmarks?page={{pagination.prevPage}}" hx-get="/bookmarks?page={{pagination.prevPage}}" hx-target="#main" hx-push-url="true">&larr; Prev</a>
+  {{/if}}
+  <span class="pagination__info">Page {{pagination.page}} of {{pagination.totalPages}}</span>
+  {{#if pagination.hasNext}}
+  <a class="btn btn--ghost btn--sm" href="/bookmarks?page={{pagination.nextPage}}" hx-get="/bookmarks?page={{pagination.nextPage}}" hx-target="#main" hx-push-url="true">Next &rarr;</a>
+  {{/if}}
+</div>
+{{/if}}
+{{else}}
+<div class="empty-state">
+  {{#if query}}
+  <p class="empty-state__title">No bookmarks match “{{query}}”</p>
+  <p>Try another word, or clear the search.</p>
+  {{else}}
+  <p class="empty-state__title">No bookmarks yet</p>
+  <p>Save the pages you want to find again.</p>
+  <a class="btn btn--ghost btn--sm" href="/bookmarks/new" hx-get="/bookmarks/new" hx-target="#main" hx-push-url="true">Add the first one</a>
+  {{/if}}
+</div>
+{{/if}}

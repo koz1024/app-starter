@@ -1,7 +1,7 @@
 import type { Config } from 'drizzle-kit';
 
 export default {
-  schema: './src/modules/**/infrastructure/schemas/*.ts',
+  schema: ['./src/modules/**/infrastructure/schemas/*.ts', './src/shared/**/infrastructure/schemas/*.ts'],
   out: './drizzle',
   dialect: 'mysql',
   dbCredentials: {

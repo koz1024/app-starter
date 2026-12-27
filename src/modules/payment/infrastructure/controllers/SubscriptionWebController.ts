@@ -8,6 +8,7 @@ import { ownerScope } from '../../../../shared/auth/ownerScope';
 import { RenderX } from '../../../../shared/ui/render-x.interceptor';
 import type { JwtUser } from '../../../../shared/auth/JwtUser';
 import { parseCancelWhen } from './formParse';
+import { sendSaved } from '../../../../shared/ui/hxResponses';
 
 @Controller('subscriptions')
 export class SubscriptionWebController {
@@ -59,7 +60,6 @@ export class SubscriptionWebController {
     @Res() res: Response,
   ) {
     await this.subscriptionService.cancel(id, parseCancelWhen(body), { ownerId: ownerScope(user) });
-    res.setHeader('HX-Location', JSON.stringify({ path: `/subscriptions/${id}`, target: '#main', swap: 'innerHTML' }));
-    return res.status(200).send('');
+    return sendSaved(res, { path: `/subscriptions/${id}` });
   }
 }

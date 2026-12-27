@@ -4,7 +4,7 @@ import { PricingType } from '../valueObjects/PricingType';
 // Stripe's limit: a billing interval is at most 3 years.
 const MAX_INTERVAL_COUNT: Record<string, number> = { day: 1095, week: 156, month: 36, year: 3 };
 
-/** @table prices */
+/** @table(prices) */
 export class Price {
   readonly id: number;
   /** @references(payment.Product.id) */
@@ -14,13 +14,15 @@ export class Price {
   readonly oldPrice: Money | null;
   /** @default(REGULAR) */
   readonly pricingType: PricingType;
+  /** @sample(9.99) */
   readonly currentPrice: Money;
   readonly expiresAt: Date | null;
   readonly countdownSeconds: number | null;
+  /** @sample(19.99) */
   readonly regularPrice: Money;
-  /** @length(3) @pattern([A-Z]{3}) */
+  /** @length(3) @pattern([A-Z]{3}) @sample(USD) */
   readonly currencyCode: string;
-  /** @length(16) */
+  /** @length(16) @sample($) */
   readonly currencySymbol: string;
   // Recurring billing: every `billingIntervalCount` `billingInterval`s (day, week, month or year); both null for a one-time price.
   /** @length(8) @pattern(^day$|^week$|^month$|^year$) */

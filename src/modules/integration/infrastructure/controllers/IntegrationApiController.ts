@@ -18,20 +18,9 @@ import { Roles } from '../../../../shared/auth/Roles.decorator';
 import { CurrentUser } from '../../../../shared/auth/CurrentUser.decorator';
 import { ownerScope } from '../../../../shared/auth/ownerScope';
 import type { JwtUser } from '../../../../shared/auth/JwtUser';
+import { CreateIntegrationSchema, UpdateIntegrationSchema } from './Integration.generated';
 
-const CreateIntegrationSchema = z.object({
-  name:     z.string().min(1).max(255),
-  type:     z.string().max(255),
-  settings: z.string(),
-});
-
-const UpdateIntegrationSchema = z.object({
-  name:     z.string().min(1).max(255).optional(),
-  settings: z.string().optional(),
-});
-
-// `apiKey` is never a DTO field (the service seals it, it's never stored raw) — kept out of
-// the two generated schemas above via `.extend()` so a `generate` re-run can't drop it.
+// `apiKey` is not a model field (the service seals it, it's never stored raw), so it is added here.
 const CreateIntegrationRequestSchema = CreateIntegrationSchema.extend({ apiKey: z.string().min(1) });
 const UpdateIntegrationRequestSchema = UpdateIntegrationSchema.extend({ apiKey: z.string().optional() });
 

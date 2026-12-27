@@ -2,9 +2,10 @@ import { Inject, Injectable } from '@nestjs/common';
 import { asc, eq, inArray } from 'drizzle-orm';
 import { APP_DB } from '../../../../shared/persistence/PersistenceModule';
 import type { AppDb } from '../../../../shared/persistence/db';
-import { charge_refunds } from '../schemas/charge_refunds';
-import { charges } from '../schemas/charges';
-import { ChargeRefund } from '../../domain/models/ChargeRefund';
+import { charge_refunds } from '../schemas/charge_refunds.generated';
+import { charges } from '../schemas/charges.generated';
+import type { ChargeRefund } from '../../domain/models/ChargeRefund';
+import { toChargeRefund } from './ChargeRefund.generated';
 import { Money } from '../../domain/valueObjects/Money';
 
 @Injectable()
@@ -13,7 +14,7 @@ export class ChargeRefundStore {
 
   async findById(id: number): Promise<ChargeRefund | null> {
     const rows = await this.db.select().from(charge_refunds).where(eq(charge_refunds.id, id)).limit(1);
-    return rows[0] ? this.toModel(rows[0]) : null;
+    return rows[0] ? toChargeRefund(rows[0]) : null;
   }
 
   /** A charge's refunds, oldest first. */
@@ -21,7 +22,7 @@ export class ChargeRefundStore {
     const rows = await this.db.select().from(charge_refunds)
       .where(eq(charge_refunds.chargeId, chargeId))
       .orderBy(asc(charge_refunds.createdAt), asc(charge_refunds.id));
-    return rows.map((r) => this.toModel(r));
+    return rows.map(toChargeRefund);
   }
 
   async create(data: typeof charge_refunds.$inferInsert): Promise<ChargeRefund> {
@@ -61,7 +62,7 @@ export class ChargeRefundStore {
       const result = await tx.insert(charge_refunds).values({ ...data, chargeId, amount: Money.fromCents(diffCents).toString() });
       const found = await tx.select().from(charge_refunds).where(eq(charge_refunds.id, result[0].insertId)).limit(1);
       if (!found[0]) throw new Error('Failed to retrieve created charge refund');
-      return { refund: this.toModel(found[0]), diffCents };
+      return { refund: toChargeRefund(found[0]), diffCents };
     });
   }
 
@@ -88,7 +89,7 @@ export class ChargeRefundStore {
         const result = await tx.insert(charge_refunds).values(row);
         const found = await tx.select().from(charge_refunds).where(eq(charge_refunds.id, result[0].insertId)).limit(1);
         if (!found[0]) throw new Error('Failed to retrieve created charge refund');
-        created.push(this.toModel(found[0]));
+        created.push(toChargeRefund(found[0]));
       }
       return created;
     });
@@ -99,20 +100,5 @@ export class ChargeRefundStore {
     await this.db.update(charge_refunds)
       .set(providerReference === undefined ? { status } : { status, providerReference })
       .where(inArray(charge_refunds.id, ids));
-  }
-
-  private toModel(row: typeof charge_refunds.$inferSelect): ChargeRefund {
-    return new ChargeRefund({
-      id: row.id,
-      chargeId: row.chargeId,
-      chargeItemId: row.chargeItemId,
-      amount: row.amount,
-      source: row.source,
-      status: row.status,
-      providerReference: row.providerReference,
-      ownerId: row.ownerId,
-      createdAt: row.createdAt,
-      updatedAt: row.updatedAt,
-    });
   }
 }

@@ -7,6 +7,7 @@ import { CurrentUser } from '../../../../shared/auth/CurrentUser.decorator';
 import { RenderRedirect, RenderX } from '../../../../shared/ui/render-x.interceptor';
 import type { JwtUser } from '../../../../shared/auth/JwtUser';
 import { publicBaseUrl } from './publicBaseUrl';
+import { sendSaved } from '../../../../shared/ui/hxResponses';
 
 /** The caller's own purchases, across every seller, with cancel/resume and the billing portal. */
 @Controller('purchases')
@@ -66,7 +67,6 @@ export class MyPurchasesWebController {
   }
 
   private backToList(res: Response) {
-    res.setHeader('HX-Location', JSON.stringify({ path: '/purchases', target: '#main', swap: 'innerHTML' }));
-    return res.status(200).send('');
+    return sendSaved(res, { path: '/purchases' });
   }
 }

@@ -4,19 +4,7 @@ import { PriceStore } from '../../infrastructure/stores/PriceStore';
 import { isDuplicateKeyError } from '../../../../shared/persistence/isDuplicateKeyError';
 import { asBadRequest, requireText } from '../../../../shared/errors/domainErrors';
 import { Product } from '../../domain/models/Product';
-
-export interface CreateProductDto {
-  key: string;
-  name: string;
-  description?: string | null;
-  ownerId: number;
-}
-
-export interface UpdateProductDto {
-  key?: string;
-  name?: string;
-  description?: string | null;
-}
+import type { CreateProductDto, UpdateProductDto } from '../dto/Product.generated';
 
 @Injectable()
 export class ProductService {

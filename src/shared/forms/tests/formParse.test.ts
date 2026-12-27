@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { blankToNullIfPresent, emptyToNull, parseIdList, parseOptionalId } from '../formParse';
+import { blankToNullIfPresent, emptyToNull, parseIdList, parseOptionalId, toBoolean } from '../formParse';
 
 describe('emptyToNull', () => {
   it('turns blank and absent into null', () => {
@@ -48,5 +48,14 @@ describe('parseOptionalId', () => {
   });
   it('reads a positive integer', () => {
     assert.equal(parseOptionalId('12'), 12);
+  });
+});
+
+describe('toBoolean', () => {
+  it('reads a checkbox, alone or after its hidden "false"', () => {
+    assert.equal(toBoolean('on'), true);
+    assert.equal(toBoolean(['false', 'true']), true);
+    assert.equal(toBoolean('false'), false);
+    assert.equal(toBoolean(true), true);
   });
 });

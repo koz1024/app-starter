@@ -1,5 +1,6 @@
 import type { LlmCompletionRequest, LlmCompletionResult, LlmGateway } from './LlmGateway';
-import { readString, appName } from './readConfig';
+import { readString } from './readConfig';
+import { appName } from '../../../../shared/ui/appIdentity';
 import { ProviderError } from './ProviderError';
 
 const BASE_URL = 'https://openrouter.ai/api/v1';

@@ -11,7 +11,7 @@
 <aside class="sidebar" :class="{ 'is-open': navOpen }" id="sidebar">
   <a class="sidebar__brand" href="/" hx-get="/" hx-target="#main" hx-push-url="true">
     <span class="sidebar__logo"><i data-lucide="layout-dashboard"></i></span>
-    App
+    {{appName}}
   </a>
 
   <nav class="sidebar__nav" aria-label="Main">
@@ -36,6 +36,7 @@
     <details class="nav-section" data-section="settings">
       <summary>Settings</summary>
       <ul>
+        <li><a class="nav-link" href="/settings" hx-get="/settings" hx-target="#main" hx-push-url="true"><i data-lucide="user-cog"></i>Account</a></li>
         <li><a class="nav-link" href="/providers" hx-get="/providers" hx-target="#main" hx-push-url="true"><i data-lucide="credit-card"></i>Payment providers</a></li>
         <li><a class="nav-link" href="/integrations/email" hx-get="/integrations/email" hx-target="#main" hx-push-url="true"><i data-lucide="mail"></i>Email provider</a></li>
         <li><a class="nav-link" href="/integrations/llm" hx-get="/integrations/llm" hx-target="#main" hx-push-url="true"><i data-lucide="sparkles"></i>LLM provider</a></li>
@@ -45,7 +46,10 @@
 
   <div class="sidebar__footer">
     <span class="sidebar__avatar"><i data-lucide="user"></i></span>
-    <span class="sidebar__user" title="{{user.email}}">{{user.email}}</span>
+    {{!-- Saving the name or the email (auth settings) updates this without a reload --}}
+    <span class="sidebar__user" title="{{user.email}}"
+      @account-profile-saved.window="$el.textContent = $event.detail.label"
+      @account-email-saved.window="$el.textContent = $event.detail.label; $el.title = $event.detail.email">{{user.label}}</span>
     <form method="POST" action="/auth/logout">
       <button type="submit" class="sidebar__logout" title="Logout" aria-label="Logout"><i data-lucide="log-out"></i></button>
     </form>

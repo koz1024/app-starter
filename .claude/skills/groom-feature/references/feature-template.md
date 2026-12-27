@@ -28,11 +28,11 @@ Sections marked *(optional)* are included only when they carry something. Add fe
 
 ## Technical design
 
-**Model changes** (`scaffold generate <module>`, then diff):
+**Model changes** (then `npm run generate -- <module>`):
 - `<Model>`: <field> (`@tags`), why. <Destructive or not.>
 - Migration: <what the emitted SQL should contain; data handling>.
 
-**Store additions** (hand-owned parts):
+**Store additions:**
 - `<Store>.<method>(…)` — <what and why>.
 
 **Services:**
@@ -66,7 +66,7 @@ Sections marked *(optional)* are included only when they carry something. Add fe
 | `src/modules/<m>/public.ts` | — | exports `XQuery`, `XView` | read |
 | `src/modules/<m>/tests/fixtures/<harness>.ts` | `buildX()` | how unit tests build the service with fakes | edit |
 
-**Patterns to copy:** <an existing file that does the same kind of thing, e.g. "`PageWebController` for the form and both render paths">.
+**Patterns to copy:** <the standard-module file each new file follows (`docs/system/standard-module/`), and where it differs, e.g. "`BookmarkWebController`, but the list is public">.
 
 ## Decisions
 
@@ -75,6 +75,22 @@ Sections marked *(optional)* are included only when they carry something. Add fe
 ## Open questions *(only if the user deferred something)*
 
 - <Question> — options considered: <A>, <B>.
+
+## As built: deviations and minor findings *(written by `implement-feature`, never while grooming)*
+
+<Only the groups that have entries. Each entry is understandable without the build's reports.>
+
+**Differences from the design**
+- <What was built instead, and why.>
+
+**Minor findings, not fixed**
+1. <Where (`file`, method), what is wrong, what it leads to.> *Fix:* <the suggested change>.
+
+**Not verified**
+- <What, and why.>
+
+**Flaky tests seen** *(those not in `docs/app/e2e-known-failures.md`)*
+- <Spec file › test name>: <the error; passed on re-run>.
 
 ## Notes *(optional)*
 

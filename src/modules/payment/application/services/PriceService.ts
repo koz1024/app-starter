@@ -3,39 +3,7 @@ import { PriceStore } from '../../infrastructure/stores/PriceStore';
 import { ProviderStore } from '../../infrastructure/stores/ProviderStore';
 import { ProductStore } from '../../infrastructure/stores/ProductStore';
 import { Price } from '../../domain/models/Price';
-
-export interface CreatePriceDto {
-  productId: number;
-  providerId: number;
-  oldPrice?: string | null;
-  pricingType?: string;
-  currentPrice: string;
-  expiresAt?: Date | null;
-  countdownSeconds?: number | null;
-  regularPrice: string;
-  currencyCode: string;
-  currencySymbol: string;
-  billingInterval?: string | null;
-  billingIntervalCount?: number | null;
-  trialDays?: number | null;
-  ownerId: number;
-}
-
-export interface UpdatePriceDto {
-  productId?: number;
-  providerId?: number;
-  oldPrice?: string | null;
-  pricingType?: string;
-  currentPrice?: string;
-  expiresAt?: Date | null;
-  countdownSeconds?: number | null;
-  regularPrice?: string;
-  currencyCode?: string;
-  currencySymbol?: string;
-  billingInterval?: string | null;
-  billingIntervalCount?: number | null;
-  trialDays?: number | null;
-}
+import type { CreatePriceDto, UpdatePriceDto } from '../dto/Price.generated';
 
 @Injectable()
 export class PriceService {

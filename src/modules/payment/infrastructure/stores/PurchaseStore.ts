@@ -3,10 +3,11 @@ import { and, desc, eq, inArray, isNull, or } from 'drizzle-orm';
 import { APP_DB } from '../../../../shared/persistence/PersistenceModule';
 import type { AppDb } from '../../../../shared/persistence/db';
 import { isDuplicateKeyError } from '../../../../shared/persistence/isDuplicateKeyError';
-import { purchases, type NewPurchaseRow } from '../schemas/purchases';
-import { subscriptions } from '../schemas/subscriptions';
-import { charge_items } from '../schemas/charge_items';
-import { Purchase } from '../../domain/models/Purchase';
+import { purchases, type NewPurchaseRow } from '../schemas/purchases.generated';
+import { subscriptions } from '../schemas/subscriptions.generated';
+import { charge_items } from '../schemas/charge_items.generated';
+import type { Purchase } from '../../domain/models/Purchase';
+import { toPurchase } from './Purchase.generated';
 
 /** One row of a payer's purchase list: the purchase, the amount its charge item paid, and its subscription if any. */
 export interface PurchaseListRow {
@@ -42,7 +43,7 @@ export class PurchaseStore {
     const rows = await this.db.select().from(purchases)
       .where(and(eq(purchases.chargeId, chargeId), isNull(purchases.deletedAt)))
       .orderBy(purchases.id);
-    return rows.map((r) => this.toModel(r));
+    return rows.map(toPurchase);
   }
 
   /** A payer's non-deleted purchases among this owner's, newest first, joined to the charge item (amount) and the subscription. */
@@ -119,20 +120,5 @@ export class PurchaseStore {
   async linkSubscription(chargeId: number, productId: number, subscriptionId: number): Promise<void> {
     await this.db.update(purchases).set({ subscriptionId })
       .where(and(eq(purchases.chargeId, chargeId), eq(purchases.productId, productId)));
-  }
-
-  private toModel(row: typeof purchases.$inferSelect): Purchase {
-    return new Purchase({
-      id: row.id,
-      payerId: row.payerId,
-      productId: row.productId,
-      chargeId: row.chargeId,
-      priceId: row.priceId,
-      purchaseKey: row.purchaseKey,
-      subscriptionId: row.subscriptionId,
-      ownerId: row.ownerId,
-      createdAt: row.createdAt,
-      updatedAt: row.updatedAt,
-    });
   }
 }

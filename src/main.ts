@@ -6,6 +6,9 @@ import cookieParser from 'cookie-parser';
 import hbs from 'hbs';
 import path from 'path';
 import { existsSync } from 'fs';
+import { dateHelper } from './shared/ui/formatDate';
+import { appName } from './shared/ui/appIdentity';
+import { partialDirs } from './shared/ui/partialDirs';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -40,23 +43,16 @@ async function bootstrap() {
   ]);
   app.setViewEngine('hbs');
 
-  hbs.registerPartials(path.join(dir, 'shared', 'ui', 'views', 'components'));
+  for (const partials of partialDirs(dir)) hbs.registerPartials(partials);
 
+  app.setLocal('appName', appName());
   hbs.registerHelper('eq', (a: unknown, b: unknown) => a === b);
   hbs.registerHelper('json', (value: unknown) => JSON.stringify(value, null, 2));
-  hbs.registerHelper('date', formatDate);
+  hbs.registerHelper('date', dateHelper);
 
   const port = process.env.PORT ?? 3000;
   await app.listen(port);
   console.log(`App running on http://localhost:${port}`);
-}
-
-// Keep in sync with the client-side copy in web/js/app.js.
-function formatDate(value: unknown): string {
-  if (value == null || value === '') return '';
-  const date = new Date(value as string | number | Date);
-  if (Number.isNaN(date.getTime())) return String(value);
-  return date.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 bootstrap();

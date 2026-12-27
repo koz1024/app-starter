@@ -3,8 +3,9 @@ import { and, desc, eq, isNull, ne, or, sql } from 'drizzle-orm';
 import { APP_DB } from '../../../../shared/persistence/PersistenceModule';
 import type { AppDb } from '../../../../shared/persistence/db';
 import { isDuplicateKeyError } from '../../../../shared/persistence/isDuplicateKeyError';
-import { subscriptions } from '../schemas/subscriptions';
-import { Subscription } from '../../domain/models/Subscription';
+import { subscriptions } from '../schemas/subscriptions.generated';
+import type { Subscription } from '../../domain/models/Subscription';
+import { toSubscription } from './Subscription.generated';
 
 @Injectable()
 export class SubscriptionStore {
@@ -16,13 +17,13 @@ export class SubscriptionStore {
       .from(subscriptions)
       .where(this.visible(ownerId))
       .orderBy(subscriptions.createdAt);
-    return rows.map((r) => this.toModel(r));
+    return rows.map(toSubscription);
   }
 
   async findById(id: number, ownerId?: number): Promise<Subscription | null> {
     const rows = await this.db.select().from(subscriptions)
       .where(and(eq(subscriptions.id, id), this.visible(ownerId))).limit(1);
-    return rows[0] ? this.toModel(rows[0]) : null;
+    return rows[0] ? toSubscription(rows[0]) : null;
   }
 
   async findPaginated(offset: number, limit: number, ownerId?: number): Promise<{ rows: Subscription[]; total: number }> {
@@ -40,7 +41,7 @@ export class SubscriptionStore {
         .from(subscriptions)
         .where(where),
     ]);
-    return { rows: rows.map((r) => this.toModel(r)), total: Number(countRows[0]?.count ?? 0) };
+    return { rows: rows.map(toSubscription), total: Number(countRows[0]?.count ?? 0) };
   }
 
   /** The owner list: newest first, optionally one status. */
@@ -60,21 +61,21 @@ export class SubscriptionStore {
         .offset(offset),
       this.db.select({ count: sql<number>`count(*)` }).from(subscriptions).where(where),
     ]);
-    return { rows: rows.map((r) => this.toModel(r)), total: Number(countRows[0]?.count ?? 0) };
+    return { rows: rows.map(toSubscription), total: Number(countRows[0]?.count ?? 0) };
   }
 
   async findByReference(subscriptionReference: string): Promise<Subscription | null> {
     const rows = await this.db.select().from(subscriptions)
       .where(and(eq(subscriptions.subscriptionReference, subscriptionReference), isNull(subscriptions.deletedAt)))
       .limit(1);
-    return rows[0] ? this.toModel(rows[0]) : null;
+    return rows[0] ? toSubscription(rows[0]) : null;
   }
 
   async findByFirstChargeId(firstChargeId: number): Promise<Subscription | null> {
     const rows = await this.db.select().from(subscriptions)
       .where(and(eq(subscriptions.firstChargeId, firstChargeId), isNull(subscriptions.deletedAt)))
       .limit(1);
-    return rows[0] ? this.toModel(rows[0]) : null;
+    return rows[0] ? toSubscription(rows[0]) : null;
   }
 
   /** Inserts the subscription; when its `subscriptionReference` exists already (a webhook replay) returns that row and `created: false`. */
@@ -154,27 +155,5 @@ export class SubscriptionStore {
     return ownerId === undefined
       ? eq(subscriptions.id, id)
       : and(eq(subscriptions.id, id), eq(subscriptions.ownerId, ownerId));
-  }
-
-  private toModel(row: typeof subscriptions.$inferSelect): Subscription {
-    return new Subscription({
-      id: row.id,
-      payerId: row.payerId,
-      productId: row.productId,
-      priceId: row.priceId,
-      providerId: row.providerId,
-      firstChargeId: row.firstChargeId,
-      firstPaidChargeId: row.firstPaidChargeId,
-      subscriptionReference: row.subscriptionReference,
-      status: row.status,
-      currentPeriodEnd: row.currentPeriodEnd,
-      cancelAtPeriodEnd: row.cancelAtPeriodEnd,
-      canceledAt: row.canceledAt,
-      endedAt: row.endedAt,
-      lastPaymentFailureKey: row.lastPaymentFailureKey,
-      ownerId: row.ownerId,
-      createdAt: row.createdAt,
-      updatedAt: row.updatedAt,
-    });
   }
 }

@@ -11,8 +11,8 @@ import { drizzle } from 'drizzle-orm/mysql2';
 import { eq, inArray } from 'drizzle-orm';
 import type { AppDb } from '../../../../shared/persistence/db';
 import { ChargeStore } from '../../infrastructure/stores/ChargeStore';
-import { charges } from '../../infrastructure/schemas/charges';
-import { charge_events } from '../../infrastructure/schemas/charge_events';
+import { charges } from '../../infrastructure/schemas/charges.generated';
+import { charge_events } from '../../infrastructure/schemas/charge_events.generated';
 import { storedCriteriaFor } from '../../domain/services/effectiveChargeStatus';
 
 const url = process.env.DATABASE_URL;

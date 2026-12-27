@@ -2,18 +2,17 @@ import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { ProviderService } from '../../application/services/ProviderService';
-import { FIXTURE_OWNER_ID, makeProvider } from '../fixtures/Provider.generated';
-import { TestProviderStore } from '../fixtures/providers';
+import { FakeProviderStore, FIXTURE_OWNER_ID, makeProvider } from '../fixtures/Provider.generated';
 import type { ProviderStore } from '../../infrastructure/stores/ProviderStore';
 import { testCredentials } from '../fixtures/credentials';
 
 describe('ProviderService', () => {
-  let store: TestProviderStore;
+  let store: FakeProviderStore;
   let service: ProviderService;
   const credentials = testCredentials();
 
   beforeEach(() => {
-    store = new TestProviderStore();
+    store = new FakeProviderStore();
     service = new ProviderService(store as unknown as ProviderStore, credentials);
   });
 

@@ -1,0 +1,42 @@
+<div class="page-header">
+  <h1>New bookmark</h1>
+</div>
+
+<!-- A 422 fills the slot of each field, any other error the "form" slot. -->
+<form class="form" hx-post="/bookmarks" hx-swap="none">
+  <p class="form-error" data-error-for="form"></p>
+
+  <div class="form-group">
+    <label for="title">Title</label>
+    <input id="title" type="text" name="title" required maxlength="255" />
+    <p class="form-error" data-error-for="title"></p>
+  </div>
+
+  <div class="form-group">
+    <label for="url">Address</label>
+    <input id="url" type="url" name="url" required maxlength="2048" />
+    <p class="form-error" data-error-for="url"></p>
+  </div>
+
+  <div class="form-group">
+    <label for="description">Description</label>
+    <textarea id="description" class="form-group__short" name="description" maxlength="5000"></textarea>
+    <p class="form-error" data-error-for="description"></p>
+  </div>
+
+  <div class="form-group">
+    <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer">
+      <!-- An unticked checkbox posts nothing, so the hidden field sends "false"; when it is
+           ticked both arrive and the generated schema takes the last one. -->
+      <input type="hidden" name="pinned" value="false" />
+      <input type="checkbox" name="pinned" value="true" />
+      Pinned
+    </label>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn--primary">Create bookmark</button>
+    <!-- A plain link: it goes back on a full page, and closes the popup when the form was opened in one. -->
+    <a class="btn btn--ghost" href="/bookmarks" data-popup-close>Cancel</a>
+  </div>
+</form>

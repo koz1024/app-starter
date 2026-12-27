@@ -2,8 +2,9 @@ import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, inArray, isNull, like, sql } from 'drizzle-orm';
 import { APP_DB } from '../../../../shared/persistence/PersistenceModule';
 import type { AppDb } from '../../../../shared/persistence/db';
-import { products } from '../schemas/products';
-import { Product } from '../../domain/models/Product';
+import { products } from '../schemas/products.generated';
+import type { Product } from '../../domain/models/Product';
+import { toProduct } from './Product.generated';
 
 @Injectable()
 export class ProductStore {
@@ -15,13 +16,13 @@ export class ProductStore {
       .from(products)
       .where(this.visible(ownerId))
       .orderBy(products.createdAt);
-    return rows.map((r) => this.toModel(r));
+    return rows.map(toProduct);
   }
 
   async findById(id: number, ownerId?: number): Promise<Product | null> {
     const rows = await this.db.select().from(products)
       .where(and(eq(products.id, id), this.visible(ownerId))).limit(1);
-    return rows[0] ? this.toModel(rows[0]) : null;
+    return rows[0] ? toProduct(rows[0]) : null;
   }
 
   async findPaginated(offset: number, limit: number, ownerId?: number): Promise<{ rows: Product[]; total: number }> {
@@ -39,7 +40,7 @@ export class ProductStore {
         .from(products)
         .where(where),
     ]);
-    return { rows: rows.map((r) => this.toModel(r)), total: Number(countRows[0]?.count ?? 0) };
+    return { rows: rows.map(toProduct), total: Number(countRows[0]?.count ?? 0) };
   }
 
   async searchByName(query: string, limit: number, ownerId?: number): Promise<Product[]> {
@@ -52,14 +53,14 @@ export class ProductStore {
       .where(where)
       .orderBy(products.createdAt)
       .limit(limit);
-    return rows.map((r) => this.toModel(r));
+    return rows.map(toProduct);
   }
 
   async findByIds(ids: number[], ownerId?: number): Promise<Product[]> {
     if (ids.length === 0) return [];
     const rows = await this.db.select().from(products)
       .where(and(inArray(products.id, ids), this.visible(ownerId)));
-    return rows.map((r) => this.toModel(r));
+    return rows.map(toProduct);
   }
 
   /** Non-deleted products only. */
@@ -67,7 +68,7 @@ export class ProductStore {
     const rows = await this.db.select().from(products)
       .where(and(eq(products.ownerId, ownerId), eq(products.key, key), isNull(products.deletedAt)))
       .limit(1);
-    return rows[0] ? this.toModel(rows[0]) : null;
+    return rows[0] ? toProduct(rows[0]) : null;
   }
 
   async create(data: typeof products.$inferInsert): Promise<Product> {
@@ -99,18 +100,5 @@ export class ProductStore {
     return ownerId === undefined
       ? eq(products.id, id)
       : and(eq(products.id, id), eq(products.ownerId, ownerId));
-  }
-
-  private toModel(row: typeof products.$inferSelect): Product {
-    return new Product({
-      id: row.id,
-      key: row.key,
-      name: row.name,
-      description: row.description,
-      ownerKey: row.ownerKey,
-      ownerId: row.ownerId,
-      createdAt: row.createdAt,
-      updatedAt: row.updatedAt,
-    });
   }
 }

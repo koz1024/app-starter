@@ -2,18 +2,20 @@
 
 Guidance for AI agents working in this repository. Also read [docs/app/conventions.md](docs/app/conventions.md), **this app's** conventions and known traps, and, before touching more than one module, [docs/app/architecture.md](docs/app/architecture.md), **this app's** module map and boundary rules.
 
-This is a **NestJS 12 + Drizzle ORM (MySQL) + Handlebars/HTMX + Alpine.js** application, built on a starter kit with clean-architecture modules and a code generator driven by annotated domain models.
+This is a **NestJS 12 + Drizzle ORM (MySQL) + Handlebars/HTMX + Alpine.js** application, built on a starter kit with clean-architecture modules, a **standard module** that shows how code is written, and a small code generator driven by annotated domain models.
 
 ## Highlights
 
-- **The domain model is the source of truth.** You write `domain/models/<Model>.ts` (fields + JSDoc tags + business logic) and `domain/valueObjects/<Name>.ts`; `scaffold generate` writes the Drizzle schema, Zod schemas, DTOs, store mapping and fixtures from them. Before hand-writing any of those five files, check whether annotating the model and re-running `generate` gets you there instead.
+- **The standard module is the pattern.** [docs/system/standard-module/](docs/system/standard-module/README.md) is a complete, tested example of every kind of file. Write new code the way it is written there. Modules in `src/modules` are not the pattern: they get customised, changed and deleted.
+- **The domain model is the source of truth.** You write `domain/models/<Model>.ts` (fields + JSDoc tags + business logic) and `domain/valueObjects/<Name>.ts`; `npm run generate` writes the Drizzle schema, row mapping, DTOs, Zod schemas and fixtures from them.
+- **`*.generated.ts` files are never edited; the generator touches no other file.** Need something different? Change the model's tags, or extend the generated code from your own file.
 - **`domain/` is pure TypeScript**, both models and value objects. No imports from NestJS, Drizzle, zod, or anything in `infrastructure/`. Business rules and invariants live here, not in a controller or service.
-- **The generator's own source is an implementation detail, not the interface.** `scripts/generate/*` and `scripts/scaffold/*` implement `scaffold`/`generate`; [WORKFLOW.md](docs/system/WORKFLOW.md), [GENERATOR.md](docs/system/GENERATOR.md) and [ANNOTATIONS.md](docs/system/ANNOTATIONS.md) are the complete interface documentation. Don't read the generator's source to figure out how to use it; only read it if you're asked to change the generator's behaviour itself.
+- **The generator's own source is an implementation detail, not the interface.** [GENERATOR.md](docs/system/GENERATOR.md) and [ANNOTATIONS.md](docs/system/ANNOTATIONS.md) are the complete interface documentation. Read `scripts/generate/*` only if you're asked to change the generator itself.
 - **Two validation layers; don't conflate them.** Structural ("is `age` a number") is generated Zod in controllers; keep it dumb, shapes/types only, don't hand-write it. Business-rule ("must be 18+", "can't publish without X") belongs in the domain model or the service orchestrating it. Details in [ARCHITECTURE.md](docs/system/ARCHITECTURE.md).
 
 ## Workflow
 
-This repository has two entrypoints. Everything else (scaffolding, generating, testing, reviewing) is done by the agents those skills launch.
+This repository has two entrypoints. Everything else (writing code, generating, testing, reviewing) is done by the agents those skills launch.
 
 | Entrypoint | Use it to |
 | --- | --- |
@@ -40,11 +42,12 @@ Read what applies to your role. `docs/system/*` is the starter kit's; `docs/app/
 
 | Doc | What it covers | Read it when |
 | --- | --- | --- |
-| [docs/system/WORKFLOW.md](docs/system/WORKFLOW.md) | The scaffold → model → generate → migrate → UI → verify procedure, the placeholders `generate` leaves behind, fixture and fake traps, the command table | you write the code |
-| [docs/system/GENERATOR.md](docs/system/GENERATOR.md) | Model rules, file ownership (what `generate` rewrites), never adding fields inside a generated block, migration hazards, traps and known limitations | you design or write anything the generator touches, or review it |
+| [docs/system/standard-module/README.md](docs/system/standard-module/README.md) | **The pattern for new code**: a complete example module, what to notice in each file, and the common variations | you design, write or review any code |
+| [docs/system/WORKFLOW.md](docs/system/WORKFLOW.md) | The model → generate → migrate → write → verify procedure, fixtures, the command table | you write the code |
+| [docs/system/GENERATOR.md](docs/system/GENERATOR.md) | What `generate` writes, model rules, migration hazards, limitations | you design or write anything the generator touches, or review it |
 | [docs/system/ANNOTATIONS.md](docs/system/ANNOTATIONS.md) | Tag tables, the type-to-column/Zod mapping, the worked example | you annotate a model |
 | [docs/system/ARCHITECTURE.md](docs/system/ARCHITECTURE.md) | Layers and dependency direction, module boundaries, events and ports, the two validation layers, code conventions | you design, write or review any change |
-| [docs/system/WEB.md](docs/system/WEB.md) | `@RenderX` and the two render paths, helpers and partials, `RolesGuard`, `@Roles`, owner scoping | you write, review or test a controller or view |
+| [docs/system/WEB.md](docs/system/WEB.md) | `@RenderX` and the two render paths, helpers and partials, how to design an interface (UX rules), `RolesGuard`, `@Roles`, owner scoping | you write, review or test a controller or view |
 | [docs/system/CONVENTIONS.md](docs/system/CONVENTIONS.md) | Form parsing, errors and status codes, cross-entity checks, the local database | you write controllers or services |
 | [docs/system/README.md](docs/system/README.md) | Stack, folder structure, scripts, setup | you need the overview |
 | [docs/system/ADR.md](docs/system/ADR.md) | Original design rationale | you question a constraint |
@@ -52,5 +55,6 @@ Read what applies to your role. `docs/system/*` is the starter kit's; `docs/app/
 | [docs/app/README.md](docs/app/README.md) | What the app docs folder holds | you add an app doc |
 | [docs/app/architecture.md](docs/app/architecture.md) | **This app's** module map, its events and ports | you touch more than one module, add a module or a cross-module call |
 | [docs/app/conventions.md](docs/app/conventions.md) | **This app's** conventions and known traps, on top of the kit's | you write controllers or services |
+| [docs/app/e2e-known-failures.md](docs/app/e2e-known-failures.md) | End-to-end tests known to fail for reasons outside the feature being built | an older feature's e2e spec fails |
 | `docs/app/agent-brief.md` *(optional)* | **This app's** additions to the agent brief | you are one of the agents and it exists |
-| [docs/app/features/README.md](docs/app/features/README.md) | The feature index; [000-cms.md](docs/app/features/000-cms.md) is the worked example | you groom, build or review a feature |
+| [docs/app/features/README.md](docs/app/features/README.md) | The feature index; [000-cms.md](docs/app/features/000-cms.md) is an example of a feature doc | you groom, build or review a feature |

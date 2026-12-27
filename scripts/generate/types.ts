@@ -1,61 +1,57 @@
 export type PrimitiveType = 'string' | 'number' | 'boolean' | 'Date';
 
+/** Which request bodies a field may come from. */
 export type InputMode = 'both' | 'create' | 'update' | 'none';
 
-export interface DeriveIR {
-  from: string;
-  using: string;
-}
+export type ColumnType = 'varchar' | 'text' | 'mediumtext' | 'int' | 'boolean' | 'timestamp' | 'datetime';
 
 export interface FieldIR {
-  /** camelCase property name, as declared on the domain model. */
+  /** camelCase property name, as declared on the model. */
   name: string;
-  /** snake_case column name (derived, or from @column). */
+  /** snake_case column name (derived, or from `@column`). */
   column: string;
-  /** The primitive type the field resolves to once value-object wrapping is unwrapped. */
+  /** The primitive the field resolves to once a value object is unwrapped. */
   tsType: PrimitiveType;
-  /** Set when the model field's declared type differs from its constructor param type (e.g. `Slug` vs `string`). */
+  columnType: ColumnType;
+  /** Set when the class field's type differs from the constructor param's (`Slug` vs `string`). */
   valueObject?: string;
-  /** Set when the field's constructor param type is `T | null` — column omits `.notNull()`, and the Zod/DTO/fixture shapes become `T | null`. */
   nullable: boolean;
   unique: boolean;
-  /** `text` column instead of `varchar`. `string` fields only. */
-  isText: boolean;
-  /** `varchar(length)`. Defaults to 255 when the field is a non-text string. */
-  length?: number;
+  index: boolean;
+  /** `varchar` length. */
+  length: number;
   default?: string | number | boolean;
-  column_overridden?: boolean;
+  /** Value `make<Model>()` uses for the field. */
+  sample?: string | number | boolean;
   min?: number;
   max?: number;
   pattern?: string;
   owner: boolean;
-  derive?: DeriveIR;
   input: InputMode;
   search: boolean;
-  references?: string;
 }
 
 export interface ModelIR {
-  /** PascalCase singular, e.g. `Page`. */
+  /** PascalCase class name, e.g. `BlogPost`. */
   Model: string;
-  /** camelCase singular, e.g. `page`. */
-  model: string;
-  /** camelCase plural, e.g. `pages`. */
+  /** camelCase plural, e.g. `blogPosts`. */
   models: string;
-  /** Title Case singular, e.g. `Page`. */
-  Title: string;
-  /** Title Case plural, e.g. `Pages`. */
-  TitlePlural: string;
-  /** kebab-case plural route segment, e.g. `pages`. */
-  routePrefix: string;
-  /** snake_case plural MySQL table name. */
+  /** MySQL table name, and the name of the exported Drizzle table. */
   table: string;
   timestamps: boolean;
   softDelete: boolean;
+  /** Never written from a request: no DTOs and no Zod schemas. */
+  internal: boolean;
+  /** Composite indexes, as lists of field names. */
+  uniques: string[][];
+  indexes: string[][];
   ownerField?: string;
   lookupField?: string;
-  searchFields: string[];
   fields: FieldIR[];
-  /** Absolute path to the model file this IR was parsed from. */
-  filePath: string;
+}
+
+/** A file the generator owns: path relative to the module folder, and its whole content. */
+export interface GeneratedFile {
+  path: string;
+  content: string;
 }

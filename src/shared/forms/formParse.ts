@@ -1,5 +1,5 @@
 /**
- * Helpers for turning a posted HTML form into what a generated Zod schema expects.
+ * Helpers for turning a posted HTML form into what a generated `…FormSchema` expects.
  *
  * A blank `<input>` or `<select>` posts `''`. For a nullable number field the generated
  * `z.coerce.number().nullable()` turns that `''` into `0`, not `null`, so a blank
@@ -35,4 +35,14 @@ export function parseIdList(raw: unknown): number[] {
 export function parseOptionalId(raw: unknown): number | undefined {
   const n = Number(raw);
   return raw !== undefined && raw !== '' && Number.isInteger(n) && n > 0 ? n : undefined;
+}
+
+/**
+ * A checkbox posts a value only when ticked, so the forms put a hidden `false` before it: that
+ * tells "unticked" from "not in this form". Both arrive under one name as a list, and the last
+ * one (the checkbox, when ticked) wins. Used by the generated `…FormSchema`s.
+ */
+export function toBoolean(v: unknown): boolean {
+  const value = Array.isArray(v) ? v[v.length - 1] : v;
+  return value === 'on' || value === 'true' || value === true;
 }

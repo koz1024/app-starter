@@ -1,0 +1,91 @@
+<div id="account-profile" hx-get="/settings/account" hx-trigger="account-profile-saved from:body"
+  hx-select="#account-profile" hx-swap="outerHTML" hx-disinherit="*">
+<form class="form" hx-put="/settings/account/profile" hx-swap="none">
+  <h3>Profile</h3>
+  <p class="form-error" data-error-for="form"></p>
+
+  <div class="form-group">
+    <label for="account-name">Name</label>
+    <input id="account-name" type="text" name="name" value="{{account.name}}" maxlength="255" />
+    <p class="form-error" data-error-for="name"></p>
+  </div>
+
+  <div class="form-group">
+    <label for="account-timezone">Timezone</label>
+    <select id="account-timezone" name="timezone">
+      {{#unless account.timezone}}<option value="" selected>UTC (not set)</option>{{/unless}}
+      {{#each timezones}}
+      <option value="{{value}}" {{#if selected}}selected{{/if}}>{{value}}</option>
+      {{/each}}
+    </select>
+    <p class="form-error" data-error-for="timezone"></p>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn--primary">Save profile</button>
+  </div>
+</form>
+</div>
+
+<div id="account-email-block" hx-get="/settings/account" hx-trigger="account-email-saved from:body"
+  hx-select="#account-email-block" hx-swap="outerHTML" hx-disinherit="*">
+<form class="form" hx-put="/settings/account/email" hx-swap="none">
+  <h3>Email</h3>
+  <p class="form-error" data-error-for="form"></p>
+
+  <div class="form-group">
+    <label for="account-email">Email</label>
+    <input id="account-email" type="email" name="email" value="{{account.email}}" required maxlength="255" autocomplete="email" />
+    <p class="form-error" data-error-for="email"></p>
+  </div>
+
+  <div class="form-group">
+    <label for="account-email-password">Current password</label>
+    <input id="account-email-password" type="password" name="currentPassword" autocomplete="current-password" />
+    <p class="form-hint">Needed to replace your email.</p>
+    <p class="form-error" data-error-for="currentPassword"></p>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn--primary">Save email</button>
+  </div>
+</form>
+</div>
+
+<div id="account-password" hx-get="/settings/account" hx-trigger="account-password-saved from:body"
+  hx-select="#account-password" hx-swap="outerHTML" hx-disinherit="*">
+<form class="form" hx-put="/settings/account/password" hx-swap="none">
+  <h3>Password</h3>
+  <p class="form-error" data-error-for="form"></p>
+
+  <div class="form-group">
+    <label for="account-current-password">Current password</label>
+    <input id="account-current-password" type="password" name="currentPassword" required autocomplete="current-password" />
+    <p class="form-error" data-error-for="currentPassword"></p>
+  </div>
+
+  <div class="form-group">
+    <label for="account-new-password">New password <span class="form-hint">(min. 8 characters)</span></label>
+    <input id="account-new-password" type="password" name="newPassword" required autocomplete="new-password" />
+    <p class="form-error" data-error-for="newPassword"></p>
+  </div>
+
+  <div class="form-group">
+    <label for="account-repeat-password">New password again</label>
+    <input id="account-repeat-password" type="password" name="repeatPassword" required autocomplete="new-password" />
+    <p class="form-error" data-error-for="repeatPassword"></p>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn--primary">Change password</button>
+  </div>
+</form>
+</div>
+
+<div class="form">
+  <h3>Other devices</h3>
+  <p class="form-hint">Ends every session of this account except the one in this browser.</p>
+  <div class="form-actions">
+    <button type="button" class="btn btn--ghost" hx-post="/settings/account/sign-out-others" hx-swap="none" hx-confirm="Sign out everywhere else?">Sign out other devices</button>
+  </div>
+</div>

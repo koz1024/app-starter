@@ -1,19 +1,7 @@
 import { test, expect, request, type APIRequestContext } from '@playwright/test';
 import { BASE_URL, HX, mainOf, staffApi, unique, userApi, type JsonClient } from '../../../../shared/tests/support/e2e';
 
-/**
- * Feature 000 (docs/app/features/000-cms.md): pages anyone can read and their authors manage.
- *
- * This is the model spec for new features: one `test.describe` tagged with the feature number,
- * its own data built in `beforeAll` (unique names, so files can run in parallel), and tests that
- * cover
- *   - both render paths of each web route: a full page (assert on `mainOf(html)`) and an
- *     `hx-request` swap (`{ template, data }` JSON);
- *   - every role a route allows or refuses: anonymous, the owner, another user, an admin;
- *   - the foreign-owner case on every route that takes an id;
- *   - the API contract (`/api/...`) the same way.
- * Test names start with the acceptance criterion they prove (`C1` ...).
- */
+/** Feature 000 (docs/app/features/000-cms.md): pages anyone can read and their authors manage. */
 test.describe('000 cms pages', { tag: '@000' }, () => {
   let anon: APIRequestContext;
   let owner: JsonClient;
@@ -48,6 +36,17 @@ test.describe('000 cms pages', { tag: '@000' }, () => {
     // The author cannot be chosen by the client.
     const spoofed = await owner.post('/api/pages', { title: unique('Spoof'), content: 'x', authorId: 1 });
     expect(spoofed.authorId).toBe(page.authorId);
+  });
+
+  test('C1 page HTML is cleaned when it is saved: no script or handler reaches a reader', async ({ page }) => {
+    const dirty = '<p onclick="window.hacked=1">safe text</p><img src="x" onerror="window.hacked=1"><script>window.hacked=1</script>';
+    const created = await owner.post('/api/pages', { title: unique('Dirty'), content: dirty, published: true });
+    await page.goto(`/pages/${created.slug}`);
+    await expect(page.getByText('safe text')).toBeVisible();
+    await page.getByText('safe text').click();
+    expect(await page.evaluate(() => (window as any).hacked)).toBeUndefined();
+    const updated = await owner.put(`/api/pages/${created.id}`, { content: dirty });
+    expect(updated.content).not.toMatch(/script|onclick|onerror/);
   });
 
   test('C1 create needs a session: 401 on the API, a login redirect on the web', async () => {

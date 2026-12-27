@@ -4,7 +4,7 @@ const KEY_MAX_LENGTH = 64;
 /** @table(products) */
 export class Product {
   readonly id: number;
-  /** @length(64) @pattern(^[a-zA-Z][a-zA-Z0-9_]*$) */
+  /** @length(64) @pattern(^[a-zA-Z][a-zA-Z0-9_]*$) @sample(pro) */
   readonly key: string;
   /** @min(1) @length(255) @search */
   readonly name: string;

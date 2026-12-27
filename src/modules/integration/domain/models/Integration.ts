@@ -14,9 +14,9 @@ export class Integration {
   readonly id: number;
   /** @min(1) @length(255) @search */
   readonly name: string;
-  /** @immutable */
+  /** @immutable @sample(OpenRouter) */
   readonly type: IntegrationType;
-  /** @text */
+  /** @text @sample({}) */
   readonly settings: JsonText;
   /** @text @input(none) */
   readonly secret: string;

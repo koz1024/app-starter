@@ -3,8 +3,9 @@ import { and, desc, eq, isNull } from 'drizzle-orm';
 import { APP_DB } from '../../../../shared/persistence/PersistenceModule';
 import type { AppDb } from '../../../../shared/persistence/db';
 import { isDuplicateKeyError } from '../../../../shared/persistence/isDuplicateKeyError';
-import { payment_customers, type NewPaymentCustomerRow } from '../schemas/payment_customers';
+import { payment_customers, type NewPaymentCustomerRow } from '../schemas/payment_customers.generated';
 import { PaymentCustomer } from '../../domain/models/PaymentCustomer';
+import { toPaymentCustomer } from './PaymentCustomer.generated';
 
 @Injectable()
 export class PaymentCustomerStore {
@@ -13,7 +14,7 @@ export class PaymentCustomerStore {
   async findById(id: number): Promise<PaymentCustomer | null> {
     const rows = await this.db.select().from(payment_customers)
       .where(and(eq(payment_customers.id, id), isNull(payment_customers.deletedAt))).limit(1);
-    return rows[0] ? this.toModel(rows[0]) : null;
+    return rows[0] ? toPaymentCustomer(rows[0]) : null;
   }
 
   /** The payer's customer record at one provider. */
@@ -24,7 +25,7 @@ export class PaymentCustomerStore {
         isNull(payment_customers.deletedAt),
       ))
       .limit(1);
-    return rows[0] ? this.toModel(rows[0]) : null;
+    return rows[0] ? toPaymentCustomer(rows[0]) : null;
   }
 
   /** The payer's most recently created customer record among this owner's providers. */
@@ -37,7 +38,7 @@ export class PaymentCustomerStore {
       ))
       .orderBy(desc(payment_customers.id))
       .limit(1);
-    return rows[0] ? this.toModel(rows[0]) : null;
+    return rows[0] ? toPaymentCustomer(rows[0]) : null;
   }
 
   /** Stores a customer; a second insert of the same `customerKey` (a race, a retry) changes nothing. */
@@ -54,21 +55,5 @@ export class PaymentCustomerStore {
     card: { paymentMethodReference: string; cardBrand: string; cardLast4: string },
   ): Promise<void> {
     await this.db.update(payment_customers).set(card).where(eq(payment_customers.id, id));
-  }
-
-  private toModel(row: typeof payment_customers.$inferSelect): PaymentCustomer {
-    return new PaymentCustomer({
-      id: row.id,
-      payerId: row.payerId,
-      providerId: row.providerId,
-      customerKey: row.customerKey,
-      customerReference: row.customerReference,
-      paymentMethodReference: row.paymentMethodReference,
-      cardBrand: row.cardBrand,
-      cardLast4: row.cardLast4,
-      ownerId: row.ownerId,
-      createdAt: row.createdAt,
-      updatedAt: row.updatedAt,
-    });
   }
 }

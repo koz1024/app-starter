@@ -12,8 +12,3 @@ export function optionalString(config: Record<string, unknown>, key: string): st
   const value = config[key];
   return typeof value === 'string' && value.trim() ? value.trim() : undefined;
 }
-
-/** The app's name as vendors see it (OpenRouter attribution, test-email subjects): `APP_NAME`, else "App". */
-export function appName(): string {
-  return process.env.APP_NAME?.trim() || 'App';
-}

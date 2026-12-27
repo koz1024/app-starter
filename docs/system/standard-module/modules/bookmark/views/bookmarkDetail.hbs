@@ -1,0 +1,22 @@
+<div class="detail-header">
+  <h1>{{bookmark.title}}</h1>
+  <p class="detail-meta">{{#if bookmark.pinned}}Pinned · {{/if}}Last updated {{date bookmark.updatedAt}}</p>
+</div>
+
+<div class="card__actions" style="margin-bottom:1.5rem">
+  <a class="btn btn--ghost btn--sm" href="/bookmarks/{{bookmark.id}}/edit" hx-get="/bookmarks/{{bookmark.id}}/edit" hx-target="#main" hx-push-url="true">Edit</a>
+  <button
+    class="btn btn--danger btn--sm"
+    hx-delete="/bookmarks/{{bookmark.id}}"
+    hx-confirm="Delete this bookmark?"
+    hx-on::after-request="navigateOnSuccess(event, '/bookmarks')"
+  >Delete</button>
+</div>
+
+<p><a href="{{bookmark.url}}" target="_blank" rel="noopener noreferrer">{{bookmark.url}}</a></p>
+{{#if bookmark.description}}
+<p>{{bookmark.description}}</p>
+{{/if}}
+
+<!-- Every hx-get that opens another page needs hx-push-url, or the address bar keeps the old URL. -->
+<p style="margin-top:2rem"><a href="/bookmarks" hx-get="/bookmarks" hx-target="#main" hx-push-url="true">&larr; Back to bookmarks</a></p>

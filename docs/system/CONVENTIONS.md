@@ -4,7 +4,7 @@ Rules a change to a controller or a service runs into: parsing forms, what an er
 
 ## Form parsing (`src/shared/forms/formParse.ts`)
 
-A browser posts `''` for a blank `<select>` or text input, and the generated web schema `z.coerce.number().nullable()` turns `''` into **`0`**, not `null`. A web controller with nullable fields therefore normalises them itself, *before* `safeParse` and outside the generated schema block:
+A browser posts `''` for a blank `<select>` or text input, and the generated `…FormSchema`'s `z.coerce.number().nullable()` turns `''` into **`0`**, not `null`. A web controller with nullable fields therefore normalises them itself, *before* `safeParse`:
 
 | Helper | Use it for |
 | --- | --- |
@@ -12,6 +12,8 @@ A browser posts `''` for a blank `<select>` or text input, and the generated web
 | `blankToNullIfPresent(body, key)` | **update**: present-but-blank → `null`, absent key → `undefined` ("leave it alone") |
 | `parseIdList(raw)` | a multi-select or checkbox group → `number[]` |
 | `parseOptionalId(raw)` | a `?pageId=3` query value → number or `undefined` |
+
+Checkboxes need nothing: put a hidden `false` before the box, and the generated schema reads the pair (`toBoolean`).
 
 Why two blank helpers: `emptyToNull(undefined)` is `null`, so using it on a partial update silently clears every field the request didn't mention. Use `blankToNullIfPresent` there.
 
@@ -42,13 +44,26 @@ Status codes:
 | `422` `{ errors: { field: [...] } }` | structural failure from the generated Zod schema (web controllers) |
 | `400` `{ message }` | a bad field value, including a reference to something the caller can't see ("Page #9 not found"); API controllers also use it for structural failures |
 | `403` | the caller is logged in but has the wrong role, or (with `assertOwnerOrAdmin`) isn't the owner |
-| `404` | the *resource in the URL* or its *parent* is missing or not the caller's (owner-scoped generated methods) |
+| `404` | the *resource in the URL* or its *parent* is missing or not the caller's (owner-scoped stores) |
 | `409` | a business conflict (a duplicate, deleting something still in use) |
 | `502` `{ message }` | a vendor refused the request; unlike other 5xx, an HTMX toast or form slot shows its message (an HTML error page still shows the generic text) |
 
 The client (`web/js/app.js`) shows `422` per field, and everything else (`{ message }`) in the form's `data-error-for="form"` slot. A 5xx other than `502` is always the generic text, never the exception's. An HTMX error from an element without slots (a form without slots, a delete button, a link, a checkbox) shows as a toast; add slots to get per-field 422s. A 401 is never painted or toasted (`HX-Redirect`). Network failures and timeouts always toast.
 
-After an HTMX request, navigate with `hx-on::after-request="navigateOnSuccess(event, '<path>')"`, never an unconditional `window.location`. `GENERIC_ERROR` in `web/js/error-feedback.js` must match `src/shared/ui/errors/messages.ts`.
+A saved form answers with `sendSaved(res, { path, message?, events? })` (`src/shared/ui/hxResponses.ts`): a full page goes to `path`, a popup closes. See [WEB.md](WEB.md#popups-and-confirmations). For anything else, after an HTMX request navigate with `hx-on::after-request="navigateOnSuccess(event, '<path>')"`, never an unconditional `window.location`. `GENERIC_ERROR` in `web/js/error-feedback.js` must match `src/shared/ui/errors/messages.ts`.
+
+## Dates and timezones (`src/shared/time`)
+
+An instant (`createdAt`, a deadline with a time) is a `Date`, stored in UTC and shown with `{{date}}` in the user's timezone. A day without a time (a due date, a birthday) is a `YYYY-MM-DD` string that means the same day everywhere: never make a `Date` of it.
+
+| Need | Helper |
+| --- | --- |
+| Today, for this user | `todayIn(user.timezone)` |
+| Check, move or label a day | `isCalendarDate`, `addDays`, `mondayOf`, `calendarDateLabel`, `weekdayDateLabel`, `shortDateLabel` (`calendarDate.ts`) |
+| The local date and time of an instant, and back | `toLocalParts`, `fromLocalParts` (`localTime.ts`) |
+| All rows of one local day | `dayStart(day, tz)` up to, not including, `dayStart(addDays(day, 1), tz)`: a day has 23 or 25 hours when the clocks change, so never add 24 hours |
+
+A missing or unknown zone means UTC everywhere. `localTimeToInstant` says what happens to a time the clock skips or repeats.
 
 ## Cross-entity checks and ownership
 

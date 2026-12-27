@@ -18,6 +18,6 @@
     "forceConsistentCasingInFileNames": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src/**/*", "scripts/**/*"],
+  "include": ["src/**/*", "scripts/**/*", "docs/system/standard-module/modules/**/*"],
   "exclude": ["node_modules", "dist"]
 }

@@ -11,24 +11,12 @@ import {
   HttpCode,
   BadRequestException,
 } from '@nestjs/common';
-import { z } from 'zod/v4';
 import { ProductService } from '../../application/services/ProductService';
 import { Roles } from '../../../../shared/auth/Roles.decorator';
 import { CurrentUser } from '../../../../shared/auth/CurrentUser.decorator';
 import { ownerScope } from '../../../../shared/auth/ownerScope';
 import type { JwtUser } from '../../../../shared/auth/JwtUser';
-
-const CreateProductSchema = z.object({
-  key:                 z.string().max(64).regex(/^[a-zA-Z][a-zA-Z0-9_]*$/),
-  name:                z.string().min(1).max(255),
-  description:         z.string().nullable().optional(),
-});
-
-const UpdateProductSchema = z.object({
-  key:                 z.string().max(64).regex(/^[a-zA-Z][a-zA-Z0-9_]*$/).optional(),
-  name:                z.string().min(1).max(255).optional(),
-  description:         z.string().nullable().optional(),
-});
+import { CreateProductSchema, UpdateProductSchema } from './Product.generated';
 
 @Controller('api/products')
 export class ProductApiController {

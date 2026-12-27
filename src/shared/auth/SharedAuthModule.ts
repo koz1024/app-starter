@@ -1,7 +1,8 @@
 import { Global, Module } from '@nestjs/common';
-import { JwtModule, JwtService } from '@nestjs/jwt';
+import { JwtModule } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { APP_GUARD, Reflector } from '@nestjs/core';
+import { Sessions } from './Sessions';
 import { RolesGuard } from './RolesGuard';
 
 @Global()
@@ -16,13 +17,14 @@ import { RolesGuard } from './RolesGuard';
     }),
   ],
   providers: [
+    Sessions,
     {
       provide: APP_GUARD,
-      inject: [Reflector, JwtService],
-      useFactory: (reflector: Reflector, jwtService: JwtService) =>
-        new RolesGuard(reflector, jwtService),
+      inject: [Reflector, Sessions],
+      useFactory: (reflector: Reflector, sessions: Sessions) =>
+        new RolesGuard(reflector, sessions),
     },
   ],
-  exports: [JwtModule],
+  exports: [JwtModule, Sessions],
 })
 export class SharedAuthModule {}

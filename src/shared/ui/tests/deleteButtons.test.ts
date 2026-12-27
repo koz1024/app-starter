@@ -12,16 +12,16 @@ for (const mod of readdirSync(modulesDir)) {
   try { files = readdirSync(dir).filter((f) => f.endsWith('.hbs')); } catch { continue; }
   for (const f of files) views.push({ file: `${mod}/views/${f}`, text: readFileSync(join(dir, f), 'utf8') });
 }
-const detailTemplate = readFileSync(join(root, 'scripts/templates/module/views/__model__Detail.hbs.tpl'), 'utf8');
+const detailTemplate = readFileSync(join(root, 'docs/system/standard-module/modules/bookmark/views/bookmarkDetail.hbs'), 'utf8');
 
 describe('delete buttons navigate only on success', () => {
   it('no view navigates unconditionally after a request', () => {
     const bad = views.filter((v) => v.text.includes('hx-on::after-request="window.location')).map((v) => v.file);
     assert.deepEqual(bad, []);
   });
-  it('the scaffold template uses navigateOnSuccess', () => {
+  it('the standard module uses navigateOnSuccess', () => {
     assert.ok(!detailTemplate.includes('hx-on::after-request="window.location'));
-    assert.ok(detailTemplate.includes(`hx-on::after-request="navigateOnSuccess(event, '/__routePrefix__')"`));
+    assert.ok(detailTemplate.includes(`hx-on::after-request="navigateOnSuccess(event, '/bookmarks')"`));
   });
   it('the cms page detail goes back to the list only on success', () => {
     const v = views.find((x) => x.file === 'cms/views/pageDetail.hbs');

@@ -21,28 +21,17 @@ import { ownerScope } from '../../../../shared/auth/ownerScope';
 import { RenderX } from '../../../../shared/ui/render-x.interceptor';
 import type { JwtUser } from '../../../../shared/auth/JwtUser';
 import { domainErrorToFields } from './formParse';
+import { CreateProviderFormSchema, UpdateProviderFormSchema } from './Provider.generated';
+import { sendSaved } from '../../../../shared/ui/hxResponses';
 
-const CreateProviderSchema = z.object({
-  name:   z.string().min(1).max(255),
-  type:   z.string().max(255).optional(),
-  config: z.string(),
-});
-
-const UpdateProviderSchema = z.object({
-  name:   z.string().min(1).max(255).optional(),
-  type:   z.string().max(255).optional(),
-  config: z.string().optional(),
-});
-
-// The keys are never DTO fields (the service seals them, they are never stored raw), so they are
-// added outside the two generated schemas above, where a `generate` re-run can't drop them.
+// The keys are not model fields (the service seals them, they are never stored raw), so they are added here.
 // Write-only: no response ever carries them back.
 const ProviderKeyFields = {
   secretKey:     z.string().max(255).optional(),
   webhookSecret: z.string().max(255).optional(),
 };
-const CreateProviderRequestSchema = CreateProviderSchema.extend(ProviderKeyFields);
-const UpdateProviderRequestSchema = UpdateProviderSchema.extend(ProviderKeyFields);
+const CreateProviderRequestSchema = CreateProviderFormSchema.extend(ProviderKeyFields);
+const UpdateProviderRequestSchema = UpdateProviderFormSchema.extend(ProviderKeyFields);
 
 function canEditProvider(user: JwtUser | undefined, provider: Provider): boolean {
   return !!user && (user.role === 'admin' || user.sub === provider.ownerId);
@@ -138,8 +127,7 @@ export class ProviderWebController {
     }
     try {
       const provider = await this.providerService.create({ ...parsed.data, ownerId: user.sub });
-      res.setHeader('HX-Location', JSON.stringify({ path: `/providers/${provider.id}`, target: '#main', swap: 'innerHTML' }));
-      return res.status(200).send('');
+      return sendSaved(res, { path: `/providers/${provider.id}` });
     } catch (e) {
       if (e instanceof BadRequestException) {
         return res.status(422).json({ errors: domainErrorToFields(e) });
@@ -157,8 +145,7 @@ export class ProviderWebController {
     }
     try {
       const updated = await this.providerService.update(id, parsed.data, ownerScope(user));
-      res.setHeader('HX-Location', JSON.stringify({ path: `/providers/${updated.id}`, target: '#main', swap: 'innerHTML' }));
-      return res.status(200).send('');
+      return sendSaved(res, { path: `/providers/${updated.id}` });
     } catch (e) {
       if (e instanceof BadRequestException) {
         return res.status(422).json({ errors: domainErrorToFields(e) });

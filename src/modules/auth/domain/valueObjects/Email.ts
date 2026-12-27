@@ -7,7 +7,7 @@ export class Email {
 
   static create(raw: string): Email {
     const trimmed = raw.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+    if (trimmed.length > 255 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
       throw new Error(`Invalid email address: ${raw}`);
     }
     return new Email(trimmed);

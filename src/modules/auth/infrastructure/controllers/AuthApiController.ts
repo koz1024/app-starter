@@ -8,17 +8,21 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { z } from 'zod/v4';
+import { MIN_PASSWORD_LENGTH } from '../../application/services/PasswordHasher';
 import { AuthService } from '../../application/services/AuthService';
+import { setAuthCookie, clearAuthCookie } from '../../../../shared/auth/authCookie';
 import { Roles } from '../../../../shared/auth/Roles.decorator';
 
 const RegisterSchema = z.object({
   email: z.string().min(1),
-  password: z.string().min(8),
+  password: z.string().min(MIN_PASSWORD_LENGTH),
+  timezone: z.string().optional(),
 });
 
 const LoginSchema = z.object({
   email: z.string().min(1),
   password: z.string().min(1),
+  timezone: z.string().optional(),
 });
 
 @Controller('api/auth')
@@ -31,7 +35,7 @@ export class AuthApiController {
     const parsed = RegisterSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException(parsed.error.flatten().fieldErrors);
     const { token } = await this.authService.register(parsed.data);
-    this.setAuthCookie(res, token);
+    setAuthCookie(res, token);
     return res.json({ token });
   }
 
@@ -41,23 +45,14 @@ export class AuthApiController {
     const parsed = LoginSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException(parsed.error.flatten().fieldErrors);
     const { token } = await this.authService.login(parsed.data);
-    this.setAuthCookie(res, token);
+    setAuthCookie(res, token);
     return res.json({ token });
   }
 
   @Post('logout')
   @HttpCode(200)
   logout(@Res({ passthrough: false }) res: Response) {
-    res.clearCookie('access_token');
+    clearAuthCookie(res);
     return res.json({ ok: true });
-  }
-
-  private setAuthCookie(res: Response, token: string) {
-    res.cookie('access_token', token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-      secure: process.env.NODE_ENV === 'production',
-    });
   }
 }

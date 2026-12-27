@@ -1,6 +1,6 @@
 import { Money } from '../valueObjects/Money';
 
-/** @table(charge_refunds) @no-soft-delete */
+/** @table(charge_refunds) @internal @no-soft-delete */
 export class ChargeRefund {
   readonly id: number;
   /** @input(none) @references(payment.Charge.id) */
@@ -8,10 +8,10 @@ export class ChargeRefund {
   // The item this refund covers; null for an amount-only refund made in Stripe.
   /** @input(none) @references(payment.ChargeItem.id) */
   readonly chargeItemId: number | null;
-  /** @input(none) */
+  /** @input(none) @sample(5.00) */
   readonly amount: Money;
   // Where the refund started: `panel` or `stripe` (the dashboard).
-  /** @input(none) @length(8) @pattern(^panel$|^stripe$) */
+  /** @input(none) @length(8) @pattern(^panel$|^stripe$) @sample(panel) */
   readonly source: string;
   /** @input(none) @length(16) @pattern(^pending$|^succeeded$|^failed$) @default(pending) */
   readonly status: string;

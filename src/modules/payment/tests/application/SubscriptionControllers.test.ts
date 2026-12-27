@@ -1,13 +1,14 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { jwtUser } from '../../../../shared/tests/support/users';
 import { BadRequestException } from '@nestjs/common';
 import type { Response } from 'express';
 import { SubscriptionWebController } from '../../infrastructure/controllers/SubscriptionWebController';
 import { SubscriptionApiController } from '../../infrastructure/controllers/SubscriptionApiController';
 import { parseCancelWhen } from '../../infrastructure/controllers/formParse';
 
-const owner = { sub: 6, email: 'o@x.io', role: 'user' };
-const admin = { sub: 1, email: 'a@x.io', role: 'admin' };
+const owner = jwtUser(6, { email: 'o@x.io', role: 'user' });
+const admin = jwtUser(1, { email: 'a@x.io', role: 'admin' });
 
 function build() {
   const listCalls: unknown[][] = [];
@@ -67,7 +68,7 @@ describe('SubscriptionWebController', () => {
     const { web, listCalls } = build();
     await web.list({} as Response, admin);
     assert.equal(listCalls[0][1], undefined);
-    await web.list({} as Response, { sub: 3, email: 'p@x.io', role: 'user' });
+    await web.list({} as Response, jwtUser(3, { email: 'p@x.io', role: 'user' }));
     assert.equal(listCalls[1][1], 3);
   });
 
