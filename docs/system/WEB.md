@@ -9,6 +9,8 @@ How a web handler turns data into HTML or a JSON template, and how access is dec
 - no header → renders the `.hbs` server-side through `hbs`, wrapped in the layout, returns HTML
 - `hx-request: true` → returns `{ template, data }` as JSON; the `hybrid-render` HTMX extension in `web/js/app.js` compiles it client-side with Handlebars (the layout is skipped — HTMX is swapping into an already-rendered page)
 
+On the client, `app.js` runs once per page load even though htmx re-executes body scripts on Back/Forward; a script you add at the end of a layout must tolerate that too (start with an "already loaded" check if it adds listeners). A `GET` answered before the partials are loaded is sent again once they are; another verb is not, so its handler should answer with `HX-Location` or an event rather than content to swap. A page missing from htmx's history cache is loaded in full (`refreshOnHistoryMiss` in the layout; a layout of your own needs the same `htmx-config` meta).
+
 Errors on web routes (HTML error pages, the 401 redirect) are handled by `WebExceptionFilter`; see [Errors: what reaches the user](CONVENTIONS.md#errors-what-reaches-the-user).
 
 `user` (shrunk from the JWT: `id`, `email`, `role`, `isAdmin`) is injected into the view data automatically in both paths — handlers don't pass it themselves. Consequence: a handler's return value is the template's data context in both paths. Don't add a second rendering mechanism, and don't put SSR-only constructs in a view.

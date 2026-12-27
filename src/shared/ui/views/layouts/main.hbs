@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- A page missing from the history cache is loaded normally instead of showing its JSON -->
+  <meta name="htmx-config" content='{"refreshOnHistoryMiss":true}' />
   <title>{{pageTitle}}{{#unless pageTitle}}App{{/unless}}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

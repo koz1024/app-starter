@@ -13,6 +13,9 @@
  */
 
 (function () {
+  // htmx re-executes body scripts when it restores a history snapshot (Back/Forward). A second copy would
+  // never see the partials as ready and would cancel every swap, so only the first copy initialises.
+  if (window.hybridRender) return;
   let partialsReady = false;
   const partialsQueue = [];
 
@@ -40,6 +43,8 @@
       partialsQueue.push(fn);
     }
   }
+
+  window.hybridRender = { whenReady: waitForPartials };
 
   htmx.defineExtension('hybrid-render', {
     transformResponse: function (text, _xhr, _elt) {
@@ -288,15 +293,20 @@
   document.body.addEventListener('htmx:historyRestore', syncNavigation);
   window.addEventListener('popstate', () => setTimeout(syncNavigation));
 
-  // Ensure partials are loaded before the extension compiles any response.
+  // Ensure partials are loaded before the extension compiles any response. A swap postponed here is not
+  // resumed by htmx, so once the partials are ready the request is sent again (and now swaps normally).
   document.body.addEventListener('htmx:beforeSwap', (evt) => {
-    if (!partialsReady) {
-      evt.detail.shouldSwap = false;
-      waitForPartials(() => {
-        // Re-trigger the swap once partials are available.
-        const el = evt.detail.elt;
-        if (el) htmx.trigger(el, 'htmx:afterRequest');
-      });
-    }
+    if (partialsReady) return;
+    const { target, requestConfig, xhr } = evt.detail;
+    if (xhr && xhr.status >= 400) return; // error feedback needs no partials
+    evt.detail.shouldSwap = false;
+    // The event fires on the target; the element that sent the request holds hx-push-url, hx-swap and so on.
+    const source = requestConfig && requestConfig.elt;
+    // Only a GET is safe to send twice; any other request keeps its server effect and just isn't swapped.
+    if (!source || !requestConfig.path || String(requestConfig.verb).toLowerCase() !== 'get') return;
+    waitForPartials(() => {
+      if (!document.body.contains(source)) return;
+      htmx.ajax('get', requestConfig.path, { source, target });
+    });
   });
 })();

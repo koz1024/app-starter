@@ -31,6 +31,10 @@ The scaffolding commands are gone. They wrote whole modules from placeholder tem
 - `implement-feature` writes deviations, unfixed findings, unverified items and flaky tests into the feature doc ("As built: deviations and minor findings") by itself. It used to only mention them in its report. When it closes a feature, it also ticks it off in `INDEX.md`, not only in `TODO.md`.
 - `implement-feature` verifies with fewer agent runs. The main session runs the whole e2e suite once, in the background; the `tester` runs only the feature's specs and those of the changed modules, and may update an older spec where the feature deliberately changed what it checks (also as a mode of its own, `update-specs`). The main session re-checks fixes and corrects mistakes in the tester handoff itself, and the `reviewer` looks again only after a blocker or a large fix.
 
+### Fixed
+
+- `web/js/app.js`: a link clicked before `/_partials` had loaded did nothing (its swap was dropped); the request is now sent again when they are there. After Back/Forward, htmx ran `app.js` a second time and the second copy blocked every later swap; now only the first copy initialises. Back to a page missing from htmx's history cache showed the page's JSON; it is now loaded in full (`htmx-config` in `layouts/main.hbs`).
+
 ### Upgrading an app
 
 1. Take over `scripts/`, `docs/system/`, `.claude/`, `AGENTS.md`, `src/shared/forms/formParse.ts`, `src/shared/tests/support/definedOnly.ts`, `docs/app/e2e-known-failures.md` (unless the app already has one), and the changed lines of `package.json` and `tsconfig.json`.
