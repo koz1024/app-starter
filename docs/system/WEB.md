@@ -69,6 +69,27 @@ One `<dialog id="popup">` (`components/popup.hbs`, scripts `popup-core.js`, `pop
 - Confirmations: write `hx-confirm="…?"`, never `confirm()`. Every `hx-confirm` opens the app's own dialog (`confirm-dialog.js`, `window.confirmDialog.ask(...)`). The confirm button has the pressed button's text, or "OK"; focus starts on Cancel.
 - `navigateOnSuccess` inside a popup finishes it (`popup.done`) instead of navigating.
 
+## Designing the interface
+
+For every page a feature adds or changes, whether or not its doc mentions it. This is about doing what the doc asks well; it is not a licence to add features.
+
+**Use knowledge of human psychology.** Design for how people see, decide and remember, not for how the data is stored. People scan instead of reading, remember little from one screen to the next, choose slower the more options they get, expect things to work as elsewhere, and hate losing work.
+
+1. **Start from the person's task.** Before the markup, answer: what did they come here to do, what must they see first, what do they do next? Lay the page out in that order, and make the frequent action the shortest one. A page is not a dump of the model's fields.
+2. **One main action per view.** One `.btn--primary`; the rest are `.btn--ghost`. A destructive action is set apart from the everyday ones. Rarely used actions go in a `.menu`, frequent ones stay visible.
+3. **Group and rank.** Related things sit close together, unrelated ones apart. Size, weight and colour follow importance: what is urgent looks urgent, and what isn't doesn't compete with it.
+4. **Less to choose, less to remember.** Ask only for what is needed now, prefill what the app knows, and pick sensible defaults. Show names, never ids. Keep the chosen filter, tab and open state after a save, a reload and Back.
+5. **Every action answers.** The result shows where the person is looking, or in a toast. A slow action shows that it is working and can't be sent twice.
+6. **Every state is designed:** empty (`.empty-state`: what will be here and the button to add the first one; a different text when a filter hides everything), a single item, very many, very long text, an error, no permission.
+7. **Errors prevent and repair.** Limits are visible before submitting. A message says what happened and how to fix it, next to the field, and what was typed is still there. A disabled control says why, and the reason is true.
+8. **Losing is hard, undoing is easy.** Confirm only what can't be undone, and name the thing and the consequence. Don't confirm harmless actions: people learn to click through.
+9. **Words of the user, not of the code.** Buttons are verbs that name the result ("Publish page", not "Submit"), and one thing has one name everywhere.
+10. **Same as the rest of the app.** Reuse the classes and components of `web/css/app.css` and the existing views before adding any. Colours, radii and shadows come from its variables: no hard-coded colours or `style="…"` for looks.
+11. **Works for everyone.** Semantic HTML (`button` acts, `a` navigates, every input has a `label`); an icon-only button has an `aria-label` and a tooltip; everything is reachable by keyboard with a visible focus; text contrast is at least 4.5:1; colour is never the only signal; nothing important appears on hover only.
+12. **Works on a phone.** At 390px nothing overflows or overlaps, and touch targets are about 44px.
+
+Before you hand a page over, walk through it as a first-time user in a hurry, and again as someone who does this fifty times a day. Fix what makes either of them stop and think.
+
 ## HTML from users
 
 A view that prints HTML with `{{{ }}}` may only print what was cleaned **when it was written**. In the service, `src/shared/html/richText.ts`:

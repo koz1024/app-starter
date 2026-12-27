@@ -47,7 +47,7 @@ Read what applies to your role. `docs/system/*` is the starter kit's; `docs/app/
 | [docs/system/GENERATOR.md](docs/system/GENERATOR.md) | What `generate` writes, model rules, migration hazards, limitations | you design or write anything the generator touches, or review it |
 | [docs/system/ANNOTATIONS.md](docs/system/ANNOTATIONS.md) | Tag tables, the type-to-column/Zod mapping, the worked example | you annotate a model |
 | [docs/system/ARCHITECTURE.md](docs/system/ARCHITECTURE.md) | Layers and dependency direction, module boundaries, events and ports, the two validation layers, code conventions | you design, write or review any change |
-| [docs/system/WEB.md](docs/system/WEB.md) | `@RenderX` and the two render paths, helpers and partials, `RolesGuard`, `@Roles`, owner scoping | you write, review or test a controller or view |
+| [docs/system/WEB.md](docs/system/WEB.md) | `@RenderX` and the two render paths, helpers and partials, how to design an interface (UX rules), `RolesGuard`, `@Roles`, owner scoping | you write, review or test a controller or view |
 | [docs/system/CONVENTIONS.md](docs/system/CONVENTIONS.md) | Form parsing, errors and status codes, cross-entity checks, the local database | you write controllers or services |
 | [docs/system/README.md](docs/system/README.md) | Stack, folder structure, scripts, setup | you need the overview |
 | [docs/system/ADR.md](docs/system/ADR.md) | Original design rationale | you question a constraint |

@@ -43,6 +43,7 @@ If the doc is not a file in `docs/app/features/`, stop and say so.
    - **e2e specs** (`tests/e2e/*.e2e.ts`; in the diff from the second round on, once the tester has written them): the same checks, plus `test.skip`/`test.fixme`, a spec that depends on rows it didn't create or on another spec's order, a fixed host instead of `newHost()`, assertions on the whole layout instead of `mainOf(html)`, only one render path for a page the feature changes, a criterion with no spec, and a spec that would still pass if the behaviour were removed.
 7. **Security and robustness:** unescaped user content in views (`{{{ }}}`), injection, missing 403/404 for foreign resources, double-submit, unbounded input, errors that become a 500 instead of the status in `docs/system/CONVENTIONS.md`.
 8. **Docs the spec says to update** (its **Docs** section) that weren't.
+9. **UX:** each changed view against `docs/system/WEB.md` "Designing the interface". Use knowledge of human psychology: walk through the feature's main task as a first-time user and name where they would hesitate, err, miss something or lose work. A missing state, an action without feedback, a misleading text or a control that can't be reached is `major`; polish is `minor`. Name the rule by number and the effect on the person; without one it is taste, so leave it out.
 
 If the developer's build file `.verify/build/<NNN>.md` exists, check its **Tester handoff** against the code: a route, status code, field name or hook that the handoff gets wrong sends the tester down a wrong path, so report it as a `handoff` finding (owner: the **orchestrator**, who corrects the build file directly; it costs no developer run). Give the wrong text, the right text and the `file:line` that proves it.
 
@@ -52,7 +53,7 @@ Don't report style preferences, naming taste or refactors of code the feature di
 
 Each review round costs a developer run and often a re-review, so a round that reports only some of the problems is a waste. **Report every problem you can find in this one review.**
 
-- Go through **all** the criteria and **all** eight categories above before you write anything. Finding a blocker is not a reason to stop looking; one blocker is often next to three more.
+- Go through **all** the criteria and **all** nine categories above before you write anything. Finding a blocker is not a reason to stop looking; one blocker is often next to three more.
 - When you see a defect, look for the same mistake elsewhere in the diff (the same missing owner scope in the other handlers, the same `{{{ }}}` in the other views) and list every instance, or one finding that names all the places.
 - Don't hold back minor findings to keep the list short: label them `minor`; the orchestrator writes the unfixed ones into the feature doc, so word each one to be understood without your report. Do hold back anything that's only taste.
 - A later round must not turn up something that was already visible in the diff of the first. If it does, that was your miss. In a re-review, check the fixes, and still look at the whole diff once more for what the fixes broke.

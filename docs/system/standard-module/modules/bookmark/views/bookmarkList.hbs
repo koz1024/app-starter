@@ -56,11 +56,14 @@
 </div>
 {{/if}}
 {{else}}
-<p style="color:#94a3b8">
+<div class="empty-state">
   {{#if query}}
-  No bookmarks match “{{query}}”.
+  <p class="empty-state__title">No bookmarks match “{{query}}”</p>
+  <p>Try another word, or clear the search.</p>
   {{else}}
-  No bookmarks yet. <a href="/bookmarks/new" hx-get="/bookmarks/new" hx-target="#main" hx-push-url="true">Create the first one.</a>
+  <p class="empty-state__title">No bookmarks yet</p>
+  <p>Save the pages you want to find again.</p>
+  <a class="btn btn--ghost btn--sm" href="/bookmarks/new" hx-get="/bookmarks/new" hx-target="#main" hx-push-url="true">Add the first one</a>
   {{/if}}
-</p>
+</div>
 {{/if}}
